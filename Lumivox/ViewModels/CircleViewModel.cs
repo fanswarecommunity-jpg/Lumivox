@@ -27,7 +27,7 @@ public sealed partial class CircleViewModel : ObservableObject
         _realtime = realtime;
         _toast = toast;
         _realtime.PresenceChanged += OnPresenceChanged;
-        _realtime.FriendRequestAccepted += _ => Application.Current?.Dispatcher.Invoke(() => { _ = LoadAsync(); });
+        _realtime.FriendRequestAccepted += friendId => Application.Current?.Dispatcher.Invoke(() => { _ = LoadAsync(); });
     }
 
     public async Task LoadAsync(CancellationToken ct = default)
