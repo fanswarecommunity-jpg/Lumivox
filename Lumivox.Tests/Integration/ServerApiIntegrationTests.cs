@@ -1,14 +1,14 @@
+using System.IO;
 using System.Net;
+using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using Lumivox.Server.Data;
 using Lumivox.Shared.Contracts;
 using Lumivox.Shared.Models;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.SignalR.Client;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Lumivox.Tests.Integration;
@@ -19,13 +19,7 @@ public sealed class LumivoxWebFactory : WebApplicationFactory<Program>, IAsyncLi
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.ConfigureServices(services =>
-        {
-            var descriptor = services.SingleOrDefault(d => d.ServiceType == typeof(DbContextOptions<LumivoxDbContext>));
-            if (descriptor is not null) services.Remove(descriptor);
-
-            services.AddDbContext<LumivoxDbContext>(opt => opt.UseSqlite($"Data Source={_dbPath}"));
-        });
+        builder.UseSetting("ConnectionStrings:DefaultConnection", $"Data Source={_dbPath}");
     }
 
     public Task InitializeAsync() => Task.CompletedTask;
@@ -33,6 +27,7 @@ public sealed class LumivoxWebFactory : WebApplicationFactory<Program>, IAsyncLi
     public new async Task DisposeAsync()
     {
         await base.DisposeAsync();
+        SqliteConnection.ClearAllPools();
         try
         {
             if (File.Exists(_dbPath)) File.Delete(_dbPath);
