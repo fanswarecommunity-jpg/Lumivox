@@ -26,11 +26,14 @@ public interface ISessionStore
 
 public sealed class SessionStore : ISessionStore
 {
+    public const string DefaultProductionServerUrl = "https://lumivox-server.onrender.com";
+
     private readonly string _baseDir;
     private readonly string _sessionPath;
     private readonly string _settingsPath;
+    private readonly string _defaultServerUrl;
 
-    public SessionStore(string? customDirectory = null)
+    public SessionStore(string? customDirectory = null, string? defaultServerUrl = null)
     {
         _baseDir = customDirectory ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -38,6 +41,9 @@ public sealed class SessionStore : ISessionStore
         Directory.CreateDirectory(_baseDir);
         _sessionPath = Path.Combine(_baseDir, "session.dat");
         _settingsPath = Path.Combine(_baseDir, "settings.json");
+        _defaultServerUrl = string.IsNullOrWhiteSpace(defaultServerUrl)
+            ? DefaultProductionServerUrl
+            : defaultServerUrl.TrimEnd('/');
     }
 
     public StoredSession? LoadSession()
@@ -100,7 +106,7 @@ public sealed class SessionStore : ISessionStore
             null,
             "Ctrl+Shift+M",
             "en-US",
-            "http://localhost:5080");
+            _defaultServerUrl);
     }
 
     public void SaveLocalSettings(UserSettingsDto settings)

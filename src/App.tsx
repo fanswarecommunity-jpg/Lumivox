@@ -464,12 +464,12 @@ export function App() {
         {/* User Bar */}
         <div className="user-bar">
           <div className="user-avatar-wrap">
-            <div className="user-avatar-circle">C</div>
+            <div className="user-avatar-circle">A</div>
             <span className="user-halo" />
             <span className="user-status-dot" />
           </div>
           <div className="user-meta">
-            <div className="user-name">cryp3d</div>
+            <div className="user-name">Alex</div>
             <div className="user-status">Online</div>
           </div>
           <div className="user-actions">

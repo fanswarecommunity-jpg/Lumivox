@@ -1,3 +1,4 @@
+using System.Net.Http;
 using System.Windows;
 using Lumivox.Services;
 using Lumivox.Shared.Contracts;
@@ -14,7 +15,6 @@ public partial class AuthDialog : Window
         InitializeComponent();
         _api = api;
         ServerUrlBox.Text = _api.BaseUrl;
-        PasswordBox.Password = "Lumivox123!";
     }
 
     private void ToggleMode_Click(object sender, RoutedEventArgs e)
@@ -24,16 +24,22 @@ public partial class AuthDialog : Window
         SubmitBtn.Content = _isRegister ? "Create Account  ✦" : "Sign In  ✦";
         ToggleModeBtn.Content = _isRegister ? "Already have an account? Sign In" : "Need an account? Register";
         ErrorText.Visibility = Visibility.Collapsed;
+        StatusText.Visibility = Visibility.Collapsed;
     }
 
     private async void Submit_Click(object sender, RoutedEventArgs e)
     {
         ErrorText.Visibility = Visibility.Collapsed;
+        StatusText.Text = "Connecting to Lumivox server…";
+        StatusText.Visibility = Visibility.Visible;
         SubmitBtn.IsEnabled = false;
+        ToggleModeBtn.IsEnabled = false;
 
         try
         {
-            _api.SetBaseUrl(ServerUrlBox.Text.Trim());
+            var customUrl = ServerUrlBox.Text.Trim();
+            if (!string.IsNullOrWhiteSpace(customUrl))
+                _api.SetBaseUrl(customUrl);
 
             if (_isRegister)
             {
@@ -52,14 +58,29 @@ public partial class AuthDialog : Window
             DialogResult = true;
             Close();
         }
+        catch (TaskCanceledException)
+        {
+            ShowFriendlyError("Connection timed out. The server may be waking up or unreachable — please try again in a few seconds.");
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode is null)
+        {
+            ShowFriendlyError("Unable to reach the Lumivox server. Please check your internet connection and try again.");
+        }
         catch (Exception ex)
         {
-            ErrorText.Text = ex.Message;
-            ErrorText.Visibility = Visibility.Visible;
+            ShowFriendlyError(ex.Message);
         }
         finally
         {
+            StatusText.Visibility = Visibility.Collapsed;
             SubmitBtn.IsEnabled = true;
+            ToggleModeBtn.IsEnabled = true;
         }
+    }
+
+    private void ShowFriendlyError(string message)
+    {
+        ErrorText.Text = message;
+        ErrorText.Visibility = Visibility.Visible;
     }
 }

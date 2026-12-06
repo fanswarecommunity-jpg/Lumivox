@@ -52,7 +52,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _reduceMotion;
 
     // Advanced
-    [ObservableProperty] private string _serverUrl = "http://localhost:5080";
+    [ObservableProperty] private string _serverUrl = SessionStore.DefaultProductionServerUrl;
     [ObservableProperty] private string _logsDirectory = string.Empty;
 
     public ObservableCollection<string> InputDevices { get; } = [];

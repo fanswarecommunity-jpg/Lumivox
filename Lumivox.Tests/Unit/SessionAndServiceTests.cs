@@ -22,8 +22,8 @@ public sealed class SessionAndServiceTests
         try
         {
             var store = new SessionStore(tempDir);
-            var user = new UserDto(Guid.NewGuid(), "cryp3d", "cryp3d", "#8B5CFF", "Online", PresenceStatus.Online, true);
-            var session = new StoredSession("acc-123", "ref-456", DateTimeOffset.UtcNow.AddHours(1), user, "http://localhost:5080");
+            var user = new UserDto(Guid.NewGuid(), "testuser", "Test User", "#8B5CFF", "Online", PresenceStatus.Online, true);
+            var session = new StoredSession("acc-123", "ref-456", DateTimeOffset.UtcNow.AddHours(1), user, "https://lumivox.example.com");
 
             store.SaveSession(session);
             var loaded = store.LoadSession();
@@ -31,7 +31,7 @@ public sealed class SessionAndServiceTests
             Assert.NotNull(loaded);
             Assert.Equal("acc-123", loaded!.AccessToken);
             Assert.Equal("ref-456", loaded.RefreshToken);
-            Assert.Equal("cryp3d", loaded.User.Username);
+            Assert.Equal("testuser", loaded.User.Username);
 
             store.ClearSession();
             Assert.Null(store.LoadSession());

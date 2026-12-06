@@ -33,10 +33,16 @@ public partial class App : Application
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
 
         _host = Host.CreateDefaultBuilder()
+#if DEBUG
+            .UseEnvironment("Development")
+#else
+            .UseEnvironment("Production")
+#endif
             .UseSerilog()
-            .ConfigureServices((_, services) =>
+            .ConfigureServices((ctx, services) =>
             {
-                services.AddSingleton<ISessionStore>(_ => new SessionStore());
+                var defaultServerUrl = ctx.Configuration["Lumivox:ServerUrl"];
+                services.AddSingleton<ISessionStore>(_ => new SessionStore(defaultServerUrl: defaultServerUrl));
                 services.AddSingleton<IToastService, ToastService>();
                 services.AddSingleton<INavigationService, NavigationService>();
                 services.AddHttpClient<LumivoxApiClient>();

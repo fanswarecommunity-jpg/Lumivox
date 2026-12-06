@@ -42,12 +42,17 @@ public sealed class LumivoxWebFactory : WebApplicationFactory<Program>, IAsyncLi
 public sealed class ServerApiIntegrationTests(LumivoxWebFactory factory) : IClassFixture<LumivoxWebFactory>
 {
     [Fact]
-    public async Task Login_SendMessage_React_And_SignalR_WorksEndToEnd()
+    public async Task Register_Login_SendMessage_React_And_SignalR_WorksEndToEnd()
     {
         using var client = factory.CreateClient();
+        var uniqueUser = "user_" + Guid.NewGuid().ToString("N")[..8];
+        var password = "TestPassword123!";
 
-        // 1. Login with seeded user cryp3d
-        var loginResp = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest("cryp3d", "Lumivox123!"));
+        // 1. Register a new user, then log in with those credentials
+        var regResp = await client.PostAsJsonAsync("/api/auth/register", new RegisterRequest(uniqueUser, $"{uniqueUser}@lumivox.local", password));
+        Assert.Equal(HttpStatusCode.OK, regResp.StatusCode);
+
+        var loginResp = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest(uniqueUser, password));
         Assert.Equal(HttpStatusCode.OK, loginResp.StatusCode);
 
         var auth = await loginResp.Content.ReadFromJsonAsync<AuthResponse>();
@@ -104,28 +109,57 @@ public sealed class ServerApiIntegrationTests(LumivoxWebFactory factory) : IClas
     public async Task Register_And_AcceptKnock_CreatesFriendship()
     {
         using var client = factory.CreateClient();
-        var uniqueUser = "nova_" + Guid.NewGuid().ToString("N")[..6];
+        var userA = "nova_" + Guid.NewGuid().ToString("N")[..6];
+        var userB = "luna_" + Guid.NewGuid().ToString("N")[..6];
+        var password = "SecretPassword123!";
 
-        var regResp = await client.PostAsJsonAsync("/api/auth/register", new RegisterRequest(uniqueUser, $"{uniqueUser}@lumivox.local", "Secret123!"));
-        Assert.Equal(HttpStatusCode.OK, regResp.StatusCode);
-        var auth = await regResp.Content.ReadFromJsonAsync<AuthResponse>();
+        var regBResp = await client.PostAsJsonAsync("/api/auth/register", new RegisterRequest(userB, $"{userB}@lumivox.local", password));
+        Assert.Equal(HttpStatusCode.OK, regBResp.StatusCode);
 
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth!.AccessToken);
+        var regAResp = await client.PostAsJsonAsync("/api/auth/register", new RegisterRequest(userA, $"{userA}@lumivox.local", password));
+        Assert.Equal(HttpStatusCode.OK, regAResp.StatusCode);
+        var authA = await regAResp.Content.ReadFromJsonAsync<AuthResponse>();
 
-        // Send knock to cryp3d
-        var knockResp = await client.PostAsJsonAsync("/api/users/knocks", new SendFriendRequestDto("cryp3d", "Let's play!"));
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", authA!.AccessToken);
+
+        // Send knock to userB
+        var knockResp = await client.PostAsJsonAsync("/api/users/knocks", new SendFriendRequestDto(userB, "Let's play!"));
         Assert.Equal(HttpStatusCode.OK, knockResp.StatusCode);
         var knock = await knockResp.Content.ReadFromJsonAsync<FriendRequestDto>();
 
-        // Login as cryp3d and accept
-        var crypLogin = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest("cryp3d", "Lumivox123!"));
-        var crypAuth = await crypLogin.Content.ReadFromJsonAsync<AuthResponse>();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", crypAuth!.AccessToken);
+        // Login as userB and accept
+        var loginB = await client.PostAsJsonAsync("/api/auth/login", new LoginRequest(userB, password));
+        Assert.Equal(HttpStatusCode.OK, loginB.StatusCode);
+        var authB = await loginB.Content.ReadFromJsonAsync<AuthResponse>();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", authB!.AccessToken);
 
         var acceptResp = await client.PostAsync($"/api/users/knocks/{knock!.Id}/accept", null);
         Assert.Equal(HttpStatusCode.NoContent, acceptResp.StatusCode);
 
         var friends = await client.GetFromJsonAsync<List<UserDto>>("/api/users/friends");
-        Assert.Contains(friends!, f => f.Username == uniqueUser);
+        Assert.Contains(friends!, f => f.Username == userA);
+    }
+
+    [Fact]
+    public async Task Health_And_IceServers_Endpoints_Work()
+    {
+        using var client = factory.CreateClient();
+
+        var healthResp = await client.GetAsync("/health");
+        Assert.Equal(HttpStatusCode.OK, healthResp.StatusCode);
+
+        var unauthIce = await client.GetAsync("/api/voice/ice-servers");
+        Assert.Equal(HttpStatusCode.Unauthorized, unauthIce.StatusCode);
+
+        var uniqueUser = "ice_" + Guid.NewGuid().ToString("N")[..6];
+        var regResp = await client.PostAsJsonAsync("/api/auth/register", new RegisterRequest(uniqueUser, $"{uniqueUser}@lumivox.local", "SecretPass123!"));
+        Assert.Equal(HttpStatusCode.OK, regResp.StatusCode);
+        var auth = await regResp.Content.ReadFromJsonAsync<AuthResponse>();
+
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth!.AccessToken);
+        var iceServers = await client.GetFromJsonAsync<List<IceServerDto>>("/api/voice/ice-servers");
+        Assert.NotNull(iceServers);
+        Assert.NotEmpty(iceServers!);
+        Assert.Contains(iceServers!, s => s.Urls.StartsWith("stun:", StringComparison.OrdinalIgnoreCase));
     }
 }

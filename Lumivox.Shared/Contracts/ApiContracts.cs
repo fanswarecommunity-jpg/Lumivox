@@ -84,3 +84,8 @@ public sealed record VoiceSignalDto(
     Guid? TargetUserId,
     string Kind,
     string Payload);
+
+public sealed record IceServerDto(
+    string Urls,
+    string? Username = null,
+    string? Credential = null);

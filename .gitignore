@@ -1,0 +1,13 @@
+bin/
+obj/
+artifacts/
+logs/
+uploads/
+*.db
+*.db-shm
+*.db-wal
+*.user
+*.suo
+.vs/
+node_modules/
+dist/

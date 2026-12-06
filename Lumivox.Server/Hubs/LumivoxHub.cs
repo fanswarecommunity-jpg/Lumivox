@@ -13,6 +13,7 @@ namespace Lumivox.Server.Hubs;
 [Authorize]
 public sealed class LumivoxHub(
     LumivoxDbContext db,
+    IRbacService rbac,
     VoiceRoomTracker voiceTracker,
     ILogger<LumivoxHub> logger) : Hub
 {
@@ -73,6 +74,9 @@ public sealed class LumivoxHub(
 
     public async Task JoinChannel(Guid channelId)
     {
+        if (!await IsChannelMemberAsync(channelId))
+            throw new HubException("Forbidden: not a member of this channel's server.");
+
         await Groups.AddToGroupAsync(Context.ConnectionId, ChannelGroup(channelId));
     }
 
@@ -83,11 +87,18 @@ public sealed class LumivoxHub(
 
     public async Task JoinServerGroup(Guid serverId)
     {
+        var userId = GetUserId();
+        if (userId == Guid.Empty || !await rbac.HasRoleAsync(serverId, userId, ServerRole.Member))
+            throw new HubException("Forbidden: not a member of this server.");
+
         await Groups.AddToGroupAsync(Context.ConnectionId, ServerGroup(serverId));
     }
 
     public async Task SendTyping(Guid channelId, bool isTyping)
     {
+        if (!await IsChannelMemberAsync(channelId))
+            return;
+
         var userId = GetUserId();
         var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
         if (user is null) return;
@@ -112,6 +123,9 @@ public sealed class LumivoxHub(
 
     public async Task JoinVoice(Guid channelId)
     {
+        if (!await IsChannelMemberAsync(channelId))
+            throw new HubException("Forbidden: not a member of this voice channel's server.");
+
         var userId = GetUserId();
         var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
         if (user is null) return;
@@ -133,6 +147,9 @@ public sealed class LumivoxHub(
 
     public async Task UpdateVoiceState(Guid channelId, bool? isMuted, bool? isDeafened, bool? isSpeaking)
     {
+        if (!await IsChannelMemberAsync(channelId))
+            return;
+
         var userId = GetUserId();
         var updated = voiceTracker.UpdateState(channelId, userId, isMuted, isDeafened, isSpeaking);
         if (updated is not null)
@@ -143,14 +160,35 @@ public sealed class LumivoxHub(
 
     public async Task SendVoiceSignal(VoiceSignalDto signal)
     {
-        if (signal.TargetUserId.HasValue)
+        if (!await IsChannelMemberAsync(signal.ChannelId))
+            throw new HubException("Forbidden: not a member of this voice channel's server.");
+
+        var userId = GetUserId();
+        if (userId == Guid.Empty)
+            return;
+
+        // Enforce server-verified sender identity so clients cannot spoof FromUserId
+        var verified = signal with { FromUserId = userId };
+
+        if (verified.TargetUserId.HasValue && verified.TargetUserId.Value != Guid.Empty)
         {
-            await Clients.Group(UserGroup(signal.TargetUserId.Value)).SendAsync("ReceiveVoiceSignal", signal);
+            await Clients.Group(UserGroup(verified.TargetUserId.Value)).SendAsync("ReceiveVoiceSignal", verified);
         }
         else
         {
-            await Clients.OthersInGroup(VoiceGroup(signal.ChannelId)).SendAsync("ReceiveVoiceSignal", signal);
+            await Clients.OthersInGroup(VoiceGroup(verified.ChannelId)).SendAsync("ReceiveVoiceSignal", verified);
         }
+    }
+
+    private async Task<bool> IsChannelMemberAsync(Guid channelId)
+    {
+        var userId = GetUserId();
+        if (userId == Guid.Empty) return false;
+
+        var channel = await db.Channels.AsNoTracking().FirstOrDefaultAsync(c => c.Id == channelId);
+        if (channel is null) return false;
+
+        return await rbac.HasRoleAsync(channel.ServerId, userId, ServerRole.Member);
     }
 
     private Guid GetUserId()

@@ -20,7 +20,7 @@ export interface ChannelData {
   msgs: Msg[];
 }
 
-export const ME: Person = { name: 'cryp3d', hex: '#8B5CFF', status: 'Playing Rivals' };
+export const ME: Person = { name: 'Alex', hex: '#8B5CFF', status: 'Exploring Lumivox' };
 export const LYRA: Person = { name: 'Lyra', hex: '#29D3C5', status: 'Mixing a playlist' };
 export const JUNO: Person = { name: 'Juno', hex: '#FFB45C', status: 'Building a new loadout' };
 export const AXEL: Person = { name: 'Axel', hex: '#B084FF', status: 'In Arcade Den' };

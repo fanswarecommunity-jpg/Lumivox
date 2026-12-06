@@ -452,9 +452,11 @@ public sealed class ChannelsController(
             await scopedHub.Clients.Group(LumivoxHub.ChannelGroup(channelId))
                 .SendAsync("TypingIndicator", channelId, SeedData.LumiId, "Lumi", false);
         }
-        catch
+        catch (Exception ex)
         {
-            // Isolated background task so HTTP request never crashes
+            using var errScope = scopeFactory.CreateScope();
+            errScope.ServiceProvider.GetService<ILogger<ChannelsController>>()
+                ?.LogError(ex, "Unhandled error streaming @Lumi response in channel {ChannelId}", channelId);
         }
     }
 }
