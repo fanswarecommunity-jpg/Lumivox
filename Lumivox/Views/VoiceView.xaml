@@ -4,7 +4,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="24,18,24,24">
             <TextBlock Text="{Binding RoomName}" FontSize="28" FontWeight="SemiBold"/>
-            <TextBlock Text="{Binding Participants.Count, StringFormat='{0} people connected • WebRTC crystal clear audio'}"
+            <TextBlock Text="{Binding Participants.Count, StringFormat='{}{0} people connected • WebRTC crystal clear audio'}"
                        FontSize="13.5" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,14"/>
 
             <!-- Participants Grid -->
@@ -21,7 +21,11 @@
                                     <Setter Property="BorderBrush" Value="Transparent"/>
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding IsSpeaking}" Value="True">
-                                            <Setter Property="BorderBrush" Value="{StaticResource Accent2Brush}"/>
+                                            <Setter Property="BorderBrush">
+                                                <Setter.Value>
+                                                    <SolidColorBrush Color="#FF29D3C5" Opacity="0.25"/>
+                                                </Setter.Value>
+                                            </Setter>
                                             <DataTrigger.EnterActions>
                                                 <BeginStoryboard x:Name="SpeakRing">
                                                     <Storyboard RepeatBehavior="Forever" AutoReverse="True">
