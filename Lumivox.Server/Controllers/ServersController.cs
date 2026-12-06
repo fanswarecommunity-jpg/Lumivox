@@ -299,7 +299,7 @@ public sealed class ServersController(
             ServerId = serverId,
             Title = req.Title.Trim(),
             Description = req.Description.Trim(),
-            StartsAt = req.StartsAt
+            StartsAt = req.StartsAt.ToUniversalTime()
         };
         db.EventItems.Add(ev);
         await db.SaveChangesAsync(ct);

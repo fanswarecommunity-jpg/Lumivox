@@ -3,19 +3,14 @@ services:
     name: lumivox-server
     runtime: docker
     dockerfilePath: ./Dockerfile
-    plan: starter
     healthCheckPath: /health
-    disk:
-      name: lumivox-data
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
       - key: ASPNETCORE_ENVIRONMENT
         value: Production
       - key: ConnectionStrings__DefaultConnection
-        value: Data Source=/var/data/lumivox.db
+        sync: false
       - key: Storage__UploadsPath
-        value: /var/data/uploads
+        value: /app/uploads
       - key: Jwt__Issuer
         value: Lumivox.Server
       - key: Jwt__Audience

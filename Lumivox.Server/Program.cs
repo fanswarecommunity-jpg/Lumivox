@@ -23,8 +23,15 @@ builder.Host.UseSerilog((ctx, lc) => lc
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection("Jwt"));
 builder.Services.Configure<GeminiOptions>(builder.Configuration.GetSection("Gemini"));
 
-var connString = builder.Configuration.GetConnectionString("DefaultConnection") ?? "Data Source=lumivox.db";
-builder.Services.AddDbContext<LumivoxDbContext>(opt => opt.UseSqlite(connString));
+var rawConnString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (builder.Environment.IsProduction() && string.IsNullOrWhiteSpace(rawConnString))
+{
+    throw new InvalidOperationException(
+        "Production startup blocked: ConnectionStrings:DefaultConnection must be set via environment variable (ConnectionStrings__DefaultConnection).");
+}
+
+var (dbProvider, normalizedConnString) = DatabaseConfiguration.Resolve(rawConnString);
+builder.Services.AddDbContext<LumivoxDbContext>(opt => DatabaseConfiguration.ConfigureDbContext(opt, rawConnString));
 
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 builder.Services.AddScoped<IRbacService, RbacService>();
@@ -153,17 +160,33 @@ app.MapGet("/health", async (LumivoxDbContext db, IAiAssistant ai, CancellationT
 
 using (var scope = app.Services.CreateScope())
 {
-    var csb = new SqliteConnectionStringBuilder(connString);
-    if (!string.IsNullOrWhiteSpace(csb.DataSource) && csb.DataSource != ":memory:")
+    var startupLogger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
+    try
     {
-        var dbDir = Path.GetDirectoryName(Path.GetFullPath(csb.DataSource));
-        if (!string.IsNullOrEmpty(dbDir))
-            Directory.CreateDirectory(dbDir);
-    }
+        if (dbProvider == DatabaseProviderKind.Sqlite)
+        {
+            var csb = new SqliteConnectionStringBuilder(normalizedConnString);
+            if (!string.IsNullOrWhiteSpace(csb.DataSource) && csb.DataSource != ":memory:")
+            {
+                var dbDir = Path.GetDirectoryName(Path.GetFullPath(csb.DataSource));
+                if (!string.IsNullOrEmpty(dbDir))
+                    Directory.CreateDirectory(dbDir);
+            }
+        }
 
-    var db = scope.ServiceProvider.GetRequiredService<LumivoxDbContext>();
-    await db.Database.MigrateAsync();
-    await SeedData.SeedAsync(db);
+        startupLogger.LogInformation("Applying EF Core migrations using {DbTarget}", DatabaseConfiguration.SanitizeForLogging(rawConnString));
+        var db = scope.ServiceProvider.GetRequiredService<LumivoxDbContext>();
+        await db.Database.MigrateAsync();
+        await SeedData.SeedAsync(db);
+    }
+    catch (Exception ex)
+    {
+        startupLogger.LogCritical(
+            ex,
+            "Database initialization/migration failed for {DbTarget}. Verify ConnectionStrings__DefaultConnection and database reachability.",
+            DatabaseConfiguration.SanitizeForLogging(rawConnString));
+        throw;
+    }
 }
 
 app.Run();
