@@ -1,0 +1,76 @@
+name: Build, Test, and Release Lumivox (.exe)
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: 'Create a GitHub Release with Lumivox.exe'
+        required: false
+        default: 'true'
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build-test-publish:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore NuGet dependencies
+        run: dotnet restore Lumivox.sln
+
+      - name: Build solution (Release)
+        run: dotnet build Lumivox.sln -c Release --no-restore
+
+      - name: Run xUnit unit and integration tests
+        run: dotnet test Lumivox.sln -c Release --no-build --verbosity normal
+
+      - name: Publish Lumivox Windows Desktop Client (.exe)
+        run: |
+          dotnet publish Lumivox/Lumivox.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o ./artifacts/Lumivox-win-x64
+
+      - name: Publish Lumivox Server (win-x64)
+        run: |
+          dotnet publish Lumivox.Server/Lumivox.Server.csproj -c Release -r win-x64 --self-contained true -o ./artifacts/LumivoxServer-win-x64
+
+      - name: Package release archives
+        shell: pwsh
+        run: |
+          Compress-Archive -Path ./artifacts/Lumivox-win-x64/* -DestinationPath ./artifacts/Lumivox-win-x64.zip -Force
+          Compress-Archive -Path ./artifacts/LumivoxServer-win-x64/* -DestinationPath ./artifacts/LumivoxServer-win-x64.zip -Force
+          Copy-Item ./artifacts/Lumivox-win-x64/Lumivox.exe ./artifacts/Lumivox.exe
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: lumivox-windows-release
+          path: |
+            ./artifacts/Lumivox.exe
+            ./artifacts/Lumivox-win-x64.zip
+            ./artifacts/LumivoxServer-win-x64.zip
+
+      - name: Create GitHub Release with .exe
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.create_release == true)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v1.0.{0}', github.run_number) }}
+          name: Lumivox ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v1.0.{0}', github.run_number) }}
+          generate_release_notes: true
+          files: |
+            ./artifacts/Lumivox.exe
+            ./artifacts/Lumivox-win-x64.zip
+            ./artifacts/LumivoxServer-win-x64.zip

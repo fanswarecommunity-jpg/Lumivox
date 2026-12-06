@@ -26,28 +26,49 @@
         <Border x:Name="RailBar" Grid.Column="0" Background="{StaticResource RailBrush}">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Top" Margin="12,14,0,0">
-                    <RadioButton x:Name="RailHome" GroupName="rail" Style="{StaticResource RailButton}" Content="✦"
-                                 FontSize="22" Background="{StaticResource AccentGradient}" ToolTip="Home" Click="Rail_Click"/>
+                    <RadioButton GroupName="rail" Style="{StaticResource RailButton}" Content="✦"
+                                 FontSize="22" Background="{StaticResource AccentGradient}" ToolTip="Home"
+                                 IsChecked="{Binding IsHomeSelected, Mode=OneWay}"
+                                 Command="{Binding SelectHomeCommand}"/>
                     <Border Height="1" Width="28" Margin="10,0,0,12" HorizontalAlignment="Left" Background="{StaticResource HairlineBrush}"/>
-                    <RadioButton x:Name="RailStarlit" GroupName="rail" Style="{StaticResource RailButton}" Content="S" IsChecked="True"
-                                 ToolTip="Starlit Collective" Click="Rail_Click">
-                        <RadioButton.Background>
-                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#FF29D3C5" Offset="0"/><GradientStop Color="#FF1B8E9A" Offset="1"/></LinearGradientBrush>
-                        </RadioButton.Background>
-                    </RadioButton>
-                    <RadioButton x:Name="RailArcade" GroupName="rail" Style="{StaticResource RailButton}" Content="A"
-                                 ToolTip="Arcade Den" Click="Rail_Click">
-                        <RadioButton.Background>
-                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#FFFFB45C" Offset="0"/><GradientStop Color="#FFE5654A" Offset="1"/></LinearGradientBrush>
-                        </RadioButton.Background>
-                    </RadioButton>
-                    <Button x:Name="RailAdd" Style="{StaticResource RailAction}" Content="＋" ToolTip="Create a server" Click="Rail_Click"/>
-                    <RadioButton x:Name="RailExplore" GroupName="rail" Style="{StaticResource RailButton}" Content="⌕" FontSize="22"
-                                 Background="{StaticResource SurfaceBrush}" ToolTip="Explore" Click="Rail_Click"/>
+
+                    <!-- Dynamic Joined Servers -->
+                    <ItemsControl ItemsSource="{Binding Servers}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,0,0,10" Loaded="ServerRailItem_Loaded">
+                                    <RadioButton GroupName="rail" Style="{StaticResource RailButton}" Margin="0"
+                                                 Content="{Binding ShortGlyph}" ToolTip="{Binding Name}"
+                                                 Click="ServerRailButton_Click">
+                                        <RadioButton.Background>
+                                            <MultiBinding Converter="{StaticResource ServerGradient}">
+                                                <Binding Path="GradientStartHex"/>
+                                                <Binding Path="GradientEndHex"/>
+                                            </MultiBinding>
+                                        </RadioButton.Background>
+                                    </RadioButton>
+                                    <Border Background="{StaticResource DangerBrush}" CornerRadius="8" Padding="5,1"
+                                            HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,2,0"
+                                            Visibility="{Binding UnreadCount, Converter={StaticResource NullOrVis}}">
+                                        <TextBlock Text="{Binding UnreadCount}" FontSize="10" FontWeight="Bold" Foreground="White"/>
+                                    </Border>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Button Style="{StaticResource RailAction}" Content="＋" ToolTip="Create a server"
+                            Command="{Binding OpenCreateServerCommand}"/>
+                    <RadioButton GroupName="rail" Style="{StaticResource RailButton}" Content="⌕" FontSize="22"
+                                 Background="{StaticResource SurfaceBrush}" ToolTip="Explore"
+                                 IsChecked="{Binding IsExploreSelected, Mode=OneWay}"
+                                 Command="{Binding OpenExploreCommand}"/>
                 </StackPanel>
-                <RadioButton x:Name="RailSettings" DockPanel.Dock="Bottom" GroupName="rail" Style="{StaticResource RailButton}" Content="⚙" FontSize="20"
+                <RadioButton DockPanel.Dock="Bottom" GroupName="rail" Style="{StaticResource RailButton}" Content="⚙" FontSize="20"
                              VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="12,0,0,14"
-                             Background="{StaticResource SurfaceBrush}" ToolTip="Settings" Click="Rail_Click"/>
+                             Background="{StaticResource SurfaceBrush}" ToolTip="Settings"
+                             IsChecked="{Binding IsSettingsSelected, Mode=OneWay}"
+                             Command="{Binding OpenSettingsCommand}"/>
             </DockPanel>
         </Border>
 
@@ -56,7 +77,7 @@
             <DockPanel>
                 <Border DockPanel.Dock="Top" Height="60" Padding="20,0" BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,0,0,1">
                     <Grid>
-                        <TextBlock x:Name="WorkspaceTitle" Text="Starlit Collective" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding WorkspaceTitle}" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                         <TextBlock Text="⌄" Foreground="{StaticResource MutedBrush}" FontSize="17" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                     </Grid>
                 </Border>
@@ -70,7 +91,8 @@
                         </Grid.ColumnDefinitions>
                         <Grid Width="38" Height="38" Margin="0,0,10,0">
                             <Border CornerRadius="19" Background="{StaticResource AccentGradient}">
-                                <TextBlock Text="C" FontWeight="Bold" FontSize="16" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding CurrentUser.DisplayName, Converter={StaticResource InitialLetter}, FallbackValue='C'}"
+                                           FontWeight="Bold" FontSize="16" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <Ellipse x:Name="Halo" Width="12" Height="12" Fill="{StaticResource SuccessBrush}" Opacity="0.6"
                                      HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-2,-2" RenderTransformOrigin="0.5,0.5">
@@ -91,12 +113,28 @@
                             </Grid.Triggers>
                         </Grid>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <TextBlock Text="cryp3d" FontWeight="SemiBold" FontSize="13"/>
+                            <TextBlock Text="{Binding CurrentUser.DisplayName, FallbackValue='cryp3d'}" FontWeight="SemiBold" FontSize="13"/>
                             <TextBlock Text="Online" Foreground="{StaticResource SuccessBrush}" FontSize="11"/>
                         </StackPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal">
-                            <Button x:Name="MicButton" Style="{StaticResource Ghost}" Content="🎙" Padding="8,6" Click="Mic_Click" ToolTip="Mute / unmute"/>
-                            <Button Style="{StaticResource Ghost}" Content="⚙" Padding="8,6" Click="OpenSettings_Click" ToolTip="Settings"/>
+                            <Button Style="{StaticResource Ghost}" Padding="8,6" Command="{Binding ToggleMicCommand}" ToolTip="Mute / unmute">
+                                <Button.Content>
+                                    <TextBlock>
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Text" Value="🎙"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsMicMuted}" Value="True">
+                                                        <Setter Property="Text" Value="🔇"/>
+                                                        <Setter Property="Foreground" Value="{StaticResource DangerBrush}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Button.Content>
+                            </Button>
+                            <Button Style="{StaticResource Ghost}" Content="⚙" Padding="8,6" Command="{Binding OpenSettingsCommand}" ToolTip="Settings"/>
                         </StackPanel>
                     </Grid>
                 </Border>
@@ -104,20 +142,40 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="0,0,0,12">
                         <TextBlock Style="{StaticResource SectionLabel}" Text="YOUR CIRCLE"/>
-                        <RadioButton x:Name="NavCircle" GroupName="nav" Style="{StaticResource NavItem}" Tag="◉" Content="Circle" Click="Nav_Click"/>
-                        <RadioButton x:Name="NavKnocks" GroupName="nav" Style="{StaticResource NavItem}" Tag="✉" Content="Knocks" Click="Nav_Click"/>
-                        <RadioButton x:Name="NavFind" GroupName="nav" Style="{StaticResource NavItem}" Tag="⌕" Content="Find a conversation" Click="Nav_Click"/>
+                        <RadioButton GroupName="nav" Style="{StaticResource NavItem}" Tag="◉" Content="Circle" Command="{Binding OpenCircleCommand}"/>
+                        <RadioButton GroupName="nav" Style="{StaticResource NavItem}" Tag="✉" Content="Knocks" Command="{Binding OpenKnocksCommand}"/>
+                        <RadioButton GroupName="nav" Style="{StaticResource NavItem}" Tag="⌕" Content="Find a conversation" Command="{Binding OpenExploreCommand}"/>
+
                         <TextBlock Style="{StaticResource SectionLabel}" Text="TEXT CHANNELS"/>
-                        <RadioButton x:Name="ChPlaza" GroupName="nav" Style="{StaticResource NavItem}" Tag="#" Content="plaza" IsChecked="True" Click="Nav_Click"/>
-                        <RadioButton x:Name="ChBeacon" GroupName="nav" Style="{StaticResource NavItem}" Tag="#" Content="beacon" Click="Nav_Click"/>
-                        <RadioButton x:Name="ChClips" GroupName="nav" Style="{StaticResource NavItem}" Tag="#" Content="clip-vault" Click="Nav_Click"/>
-                        <RadioButton x:Name="ChStatic" GroupName="nav" Style="{StaticResource NavItem}" Tag="#" Content="static" Click="Nav_Click"/>
+                        <ItemsControl ItemsSource="{Binding TextChannels}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <RadioButton GroupName="nav" Style="{StaticResource NavItem}" Tag="#" Content="{Binding Name}"
+                                                     Click="TextChannel_Click"/>
+                                        <Border Background="{StaticResource AccentBrush}" CornerRadius="8" Padding="6,1"
+                                                HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,18,0"
+                                                Visibility="{Binding UnreadCount, Converter={StaticResource NullOrVis}}">
+                                            <TextBlock Text="{Binding UnreadCount}" FontSize="10" FontWeight="Bold" Foreground="White"/>
+                                        </Border>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
                         <TextBlock Style="{StaticResource SectionLabel}" Text="VOICE CHANNELS"/>
-                        <RadioButton x:Name="VcStarlit" GroupName="nav" Style="{StaticResource NavItem}" Tag="◖" Content="Starlit Lounge" Click="Nav_Click"/>
-                        <RadioButton x:Name="VcArcade" GroupName="nav" Style="{StaticResource NavItem}" Tag="◖" Content="Arcade Den" Click="Nav_Click"/>
+                        <ItemsControl ItemsSource="{Binding VoiceChannels}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <RadioButton GroupName="nav" Style="{StaticResource NavItem}" Tag="◖" Content="{Binding Name}"
+                                                 Click="VoiceChannel_Click"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
                         <TextBlock Style="{StaticResource SectionLabel}" Text="YOUR SPACE"/>
-                        <RadioButton x:Name="NavPlugboard" GroupName="nav" Style="{StaticResource NavItem}" Tag="▦" Content="Plugboard" Click="Nav_Click"/>
-                        <RadioButton x:Name="NavHappenings" GroupName="nav" Style="{StaticResource NavItem}" Tag="◈" Content="Happenings" Click="Nav_Click"/>
+                        <RadioButton GroupName="nav" Style="{StaticResource NavItem}" Tag="▦" Content="Plugboard" Command="{Binding OpenPlugboardCommand}"/>
+                        <RadioButton GroupName="nav" Style="{StaticResource NavItem}" Tag="◈" Content="Happenings" Command="{Binding OpenHappeningsCommand}"/>
                     </StackPanel>
                 </ScrollViewer>
             </DockPanel>
@@ -132,27 +190,40 @@
                 </LinearGradientBrush>
             </Grid.Background>
             <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="60"/>
                 <RowDefinition Height="*"/>
-                <RowDefinition Height="26"/>
-                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
+            <!-- Offline / Reconnect Banner -->
+            <Border Grid.Row="0" Background="#33FF5C7A" BorderBrush="{StaticResource DangerBrush}" BorderThickness="0,0,0,1"
+                    Padding="16,7" Visibility="{Binding IsOfflineBannerVisible, Converter={StaticResource BoolToVis}}">
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Retry" Padding="12,4" FontSize="11.5" Command="{Binding RetryConnectionCommand}"/>
+                    <TextBlock Text="{Binding OfflineBannerText}" FontSize="12" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center"/>
+                </DockPanel>
+            </Border>
+
             <!-- Header -->
-            <Grid Grid.Row="0">
+            <Grid Grid.Row="1">
                 <Grid Margin="22,0">
                     <StackPanel x:Name="HeaderInfo" Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock x:Name="HeaderIcon" Text="#" Foreground="{StaticResource Accent2Brush}" FontSize="21" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                        <TextBlock x:Name="HeaderTitle" Text="plaza" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding HeaderIcon}" Foreground="{StaticResource Accent2Brush}" FontSize="21" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding HeaderTitle}" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
                         <Border Width="1" Height="22" Background="{StaticResource HairlineBrush}" Margin="14,0"/>
-                        <TextBlock x:Name="HeaderDesc" Foreground="{StaticResource MutedBrush}" FontSize="12" VerticalAlignment="Center" MaxWidth="360" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding HeaderDescription}" Foreground="{StaticResource MutedBrush}" FontSize="12" VerticalAlignment="Center" MaxWidth="320" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                        <Button Style="{StaticResource Ghost}" Content="☎" ToolTip="Start a call" Click="Call_Click"/>
-                        <Button Style="{StaticResource Ghost}" Content="🔔" ToolTip="Notifications" Click="Bell_Click"/>
-                        <Button Style="{StaticResource Ghost}" Content="📌" ToolTip="Pinned messages" Click="Pin_Click"/>
+                        <Button Style="{StaticResource Ghost}" Content="✦ Summarize" Padding="10,6" FontSize="12"
+                                Foreground="{StaticResource Accent2Brush}" ToolTip="Summarize channel with Gemini Hydrogen"
+                                Visibility="{Binding ChatVm.IsAiAvailable, Converter={StaticResource BoolToVis}}"
+                                Command="{Binding SummarizeChannelCommand}"/>
+                        <Button Style="{StaticResource Ghost}" Content="☎" ToolTip="Start a call" Command="{Binding StartHeaderCallCommand}"/>
+                        <Button Style="{StaticResource Ghost}" Content="🔔" ToolTip="Notifications" Command="{Binding ShowNotificationsCommand}"/>
+                        <Button Style="{StaticResource Ghost}" Content="📌" ToolTip="Pinned messages" Command="{Binding OpenPinsCommand}"/>
                         <Button Style="{StaticResource Ghost}" Content="👥" ToolTip="Toggle member list" Click="ToggleMembers_Click"/>
-                        <TextBox Width="160" Height="34" Margin="10,0,0,0" FontSize="12" Padding="12,6" Tag="Search…" KeyDown="Search_KeyDown"/>
+                        <TextBox x:Name="SearchBox" Width="160" Height="34" Margin="10,0,0,0" FontSize="12" Padding="12,6"
+                                 Tag="Search…" KeyDown="Search_KeyDown"/>
                     </StackPanel>
                 </Grid>
                 <Border Height="1" VerticalAlignment="Bottom">
@@ -166,45 +237,11 @@
                 </Border>
             </Grid>
 
-            <ScrollViewer Grid.Row="1" x:Name="MessagesScroll" VerticalScrollBarVisibility="Auto">
-                <StackPanel x:Name="MessagesPanel" Margin="24,18,24,10"/>
-            </ScrollViewer>
-
-            <!-- Typing indicator -->
-            <StackPanel x:Name="TypingBar" Grid.Row="2" Orientation="Horizontal" Margin="30,0,0,0" VerticalAlignment="Center" Opacity="0">
-                <Ellipse Width="6" Height="6" Fill="{StaticResource Accent2Brush}" Margin="0,0,3,0"><Ellipse.RenderTransform><TranslateTransform x:Name="Dot1"/></Ellipse.RenderTransform></Ellipse>
-                <Ellipse Width="6" Height="6" Fill="{StaticResource Accent2Brush}" Margin="0,0,3,0"><Ellipse.RenderTransform><TranslateTransform x:Name="Dot2"/></Ellipse.RenderTransform></Ellipse>
-                <Ellipse Width="6" Height="6" Fill="{StaticResource Accent2Brush}" Margin="0,0,8,0"><Ellipse.RenderTransform><TranslateTransform x:Name="Dot3"/></Ellipse.RenderTransform></Ellipse>
-                <TextBlock x:Name="TypingText" Foreground="{StaticResource MutedBrush}" FontSize="11.5"/>
-                <StackPanel.Triggers>
-                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
-                        <BeginStoryboard>
-                            <Storyboard RepeatBehavior="Forever">
-                                <DoubleAnimation Storyboard.TargetName="Dot1" Storyboard.TargetProperty="Y" From="0" To="-5" Duration="0:0:0.3" AutoReverse="True"/>
-                                <DoubleAnimation Storyboard.TargetName="Dot2" Storyboard.TargetProperty="Y" From="0" To="-5" Duration="0:0:0.3" BeginTime="0:0:0.15" AutoReverse="True"/>
-                                <DoubleAnimation Storyboard.TargetName="Dot3" Storyboard.TargetProperty="Y" From="0" To="-5" Duration="0:0:0.3" BeginTime="0:0:0.3" AutoReverse="True"/>
-                            </Storyboard>
-                        </BeginStoryboard>
-                    </EventTrigger>
-                </StackPanel.Triggers>
-            </StackPanel>
-
-            <!-- Composer -->
-            <Border x:Name="ComposerBar" Grid.Row="3" Padding="22,4,22,20">
-                <Grid>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <Button Content="＋" FontSize="20" Padding="12,8" Click="Attach_Click" ToolTip="Attach"/>
-                    <TextBox x:Name="MessageInput" Grid.Column="1" Margin="10,0" Height="46" Tag="Message #plaza" KeyDown="MessageInput_KeyDown"/>
-                    <StackPanel Grid.Column="2" Orientation="Horizontal">
-                        <Button Style="{StaticResource Ghost}" Content="GIF" Click="Attach_Click"/>
-                        <Button Style="{StaticResource Ghost}" Content="☺" FontSize="18" Click="Emoji_Click"/>
-                        <Button Style="{StaticResource Primary}" Content="➤" Padding="16,9" Margin="6,0,0,0" Click="Send_Click" ToolTip="Send"/>
-                    </StackPanel>
-                </Grid>
-            </Border>
+            <!-- Active View Host -->
+            <ContentControl Grid.Row="2" Content="{Binding CurrentViewModel}"/>
 
             <!-- Toast -->
-            <Border x:Name="ToastBar" Grid.Row="1" Grid.RowSpan="3" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,26,100"
+            <Border x:Name="ToastBar" Grid.Row="2" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,26,100"
                     Background="#FF232638" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" CornerRadius="12" Padding="16,11"
                     Opacity="0" IsHitTestVisible="False">
                 <Border.RenderTransform><TranslateTransform x:Name="ToastTx" Y="24"/></Border.RenderTransform>
@@ -216,7 +253,57 @@
         <!-- ============ Members ============ -->
         <Border x:Name="MembersPane" Grid.Column="3" Width="260" Background="{StaticResource PanelBrush}" ClipToBounds="True">
             <ScrollViewer Width="260" HorizontalAlignment="Left" VerticalScrollBarVisibility="Auto">
-                <StackPanel x:Name="MembersPanel" Width="232" Margin="14,18,14,18" HorizontalAlignment="Left"/>
+                <StackPanel Width="232" Margin="14,18" HorizontalAlignment="Left">
+                    <TextBlock Text="{Binding TotalMemberCount, StringFormat='MEMBERS — {0}'}" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" Margin="4,0,0,10"/>
+                    <TextBlock Text="{Binding OnlineMembers.Count, StringFormat='ONLINE — {0}'}" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" Margin="4,8,0,6"/>
+                    <ItemsControl ItemsSource="{Binding OnlineMembers}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource Ghost}" HorizontalContentAlignment="Left" Padding="6,5" Margin="0,1"
+                                        Command="{Binding DataContext.MemberClickedCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        CommandParameter="{Binding}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Grid Width="32" Height="32">
+                                            <Border CornerRadius="16" Background="{Binding AccentHex, Converter={StaticResource HexToAvatarBrush}}">
+                                                <TextBlock Text="{Binding DisplayName, Converter={StaticResource InitialLetter}}" FontWeight="Bold" FontSize="13.5" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <Ellipse Width="10.8" Height="10.8" Fill="{StaticResource SuccessBrush}" Stroke="{StaticResource PanelBrush}" StrokeThickness="2.5"
+                                                     HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-2,-2"/>
+                                        </Grid>
+                                        <StackPanel VerticalAlignment="Center" Margin="11,0,0,0">
+                                            <TextBlock Text="{Binding DisplayName}" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+                                            <TextBlock Text="{Binding StatusText}" FontSize="10.5" Foreground="{StaticResource MutedBrush}"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <TextBlock Text="{Binding OfflineMembers.Count, StringFormat='OFFLINE — {0}'}" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" Margin="4,18,0,6"/>
+                    <ItemsControl ItemsSource="{Binding OfflineMembers}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource Ghost}" HorizontalContentAlignment="Left" Padding="6,5" Margin="0,1" Opacity="0.6"
+                                        Command="{Binding DataContext.MemberClickedCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        CommandParameter="{Binding}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Grid Width="32" Height="32">
+                                            <Border CornerRadius="16" Background="{Binding AccentHex, Converter={StaticResource HexToAvatarBrush}}">
+                                                <TextBlock Text="{Binding DisplayName, Converter={StaticResource InitialLetter}}" FontWeight="Bold" FontSize="13.5" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <Ellipse Width="10.8" Height="10.8" Fill="{StaticResource MutedBrush}" Stroke="{StaticResource PanelBrush}" StrokeThickness="2.5"
+                                                     HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-2,-2"/>
+                                        </Grid>
+                                        <StackPanel VerticalAlignment="Center" Margin="11,0,0,0">
+                                            <TextBlock Text="{Binding DisplayName}" FontSize="13" Foreground="{StaticResource MutedBrush}"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
             </ScrollViewer>
         </Border>
     </Grid>

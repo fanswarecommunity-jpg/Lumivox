@@ -1,0 +1,23 @@
+<UserControl x:Class="Lumivox.Views.CreateServerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="24,18,24,24">
+            <TextBlock Text="Create your space" FontSize="28" FontWeight="SemiBold"/>
+            <TextBlock Text="Give your community a name — you can change everything later." FontSize="13.5" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,14"/>
+
+            <Border Background="#FF1A1C27" BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1"
+                    CornerRadius="14" Padding="22">
+                <StackPanel HorizontalAlignment="Left">
+                    <TextBox Width="380" Height="46" HorizontalAlignment="Left" Tag="Name your server"
+                             Text="{Binding ServerName, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBox Width="380" Height="42" HorizontalAlignment="Left" Margin="0,10,0,0" Tag="Description (optional)"
+                             Text="{Binding Description, UpdateSourceTrigger=PropertyChanged}"/>
+                    <Button Content="Launch it  ✦" Style="{StaticResource Primary}" Padding="22,8"
+                            Margin="0,14,0,0" HorizontalAlignment="Left"
+                            Command="{Binding CreateCommand}"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

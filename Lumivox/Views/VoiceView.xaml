@@ -1,0 +1,135 @@
+<UserControl x:Class="Lumivox.Views.VoiceView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="24,18,24,24">
+            <TextBlock Text="{Binding RoomName}" FontSize="28" FontWeight="SemiBold"/>
+            <TextBlock Text="{Binding Participants.Count, StringFormat='{0} people connected • WebRTC crystal clear audio'}"
+                       FontSize="13.5" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,14"/>
+
+            <!-- Participants Grid -->
+            <ItemsControl ItemsSource="{Binding Participants}" Margin="0,4,0,10">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Width="210" Height="160" Margin="0,0,12,12" CornerRadius="18" BorderThickness="2"
+                                Background="#FF1A1C27">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="BorderBrush" Value="Transparent"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsSpeaking}" Value="True">
+                                            <Setter Property="BorderBrush" Value="{StaticResource Accent2Brush}"/>
+                                            <DataTrigger.EnterActions>
+                                                <BeginStoryboard x:Name="SpeakRing">
+                                                    <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                                        <DoubleAnimation Storyboard.TargetProperty="(Border.BorderBrush).(SolidColorBrush.Opacity)"
+                                                                         From="0.25" To="1" Duration="0:0:0.7"/>
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </DataTrigger.EnterActions>
+                                            <DataTrigger.ExitActions>
+                                                <StopStoryboard BeginStoryboardName="SpeakRing"/>
+                                            </DataTrigger.ExitActions>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <Border Width="62" Height="62" CornerRadius="31" HorizontalAlignment="Center"
+                                        Background="{Binding AccentHex, Converter={StaticResource HexToAvatarBrush}}">
+                                    <TextBlock Text="{Binding Username, Converter={StaticResource InitialLetter}}"
+                                               FontWeight="Bold" FontSize="26" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,6">
+                                    <TextBlock Text="{Binding Username}" FontSize="13" FontWeight="SemiBold"/>
+                                    <TextBlock Text="  🔇" FontSize="13" Visibility="{Binding IsMuted, Converter={StaticResource BoolToVis}}"/>
+                                </StackPanel>
+
+                                <!-- 5-bar Animated Equalizer when speaking -->
+                                <Grid Height="18">
+                                    <StackPanel Orientation="Horizontal" Height="18" HorizontalAlignment="Center"
+                                                Visibility="{Binding IsSpeaking, Converter={StaticResource BoolToVis}}">
+                                        <Rectangle Width="3" Height="18" RadiusX="1.5" RadiusY="1.5" Margin="1.5,0" Fill="{StaticResource Accent2Brush}" RenderTransformOrigin="0.5,1"><Rectangle.RenderTransform><ScaleTransform x:Name="Eq1" ScaleY="0.25"/></Rectangle.RenderTransform></Rectangle>
+                                        <Rectangle Width="3" Height="18" RadiusX="1.5" RadiusY="1.5" Margin="1.5,0" Fill="{StaticResource Accent2Brush}" RenderTransformOrigin="0.5,1"><Rectangle.RenderTransform><ScaleTransform x:Name="Eq2" ScaleY="0.25"/></Rectangle.RenderTransform></Rectangle>
+                                        <Rectangle Width="3" Height="18" RadiusX="1.5" RadiusY="1.5" Margin="1.5,0" Fill="{StaticResource Accent2Brush}" RenderTransformOrigin="0.5,1"><Rectangle.RenderTransform><ScaleTransform x:Name="Eq3" ScaleY="0.25"/></Rectangle.RenderTransform></Rectangle>
+                                        <Rectangle Width="3" Height="18" RadiusX="1.5" RadiusY="1.5" Margin="1.5,0" Fill="{StaticResource Accent2Brush}" RenderTransformOrigin="0.5,1"><Rectangle.RenderTransform><ScaleTransform x:Name="Eq4" ScaleY="0.25"/></Rectangle.RenderTransform></Rectangle>
+                                        <Rectangle Width="3" Height="18" RadiusX="1.5" RadiusY="1.5" Margin="1.5,0" Fill="{StaticResource Accent2Brush}" RenderTransformOrigin="0.5,1"><Rectangle.RenderTransform><ScaleTransform x:Name="Eq5" ScaleY="0.25"/></Rectangle.RenderTransform></Rectangle>
+                                        <StackPanel.Triggers>
+                                            <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                                <BeginStoryboard>
+                                                    <Storyboard RepeatBehavior="Forever">
+                                                        <DoubleAnimation Storyboard.TargetName="Eq1" Storyboard.TargetProperty="ScaleY" From="0.2" To="1" Duration="0:0:0.32" AutoReverse="True"/>
+                                                        <DoubleAnimation Storyboard.TargetName="Eq2" Storyboard.TargetProperty="ScaleY" From="0.2" To="1" Duration="0:0:0.44" AutoReverse="True"/>
+                                                        <DoubleAnimation Storyboard.TargetName="Eq3" Storyboard.TargetProperty="ScaleY" From="0.2" To="1" Duration="0:0:0.29" AutoReverse="True"/>
+                                                        <DoubleAnimation Storyboard.TargetName="Eq4" Storyboard.TargetProperty="ScaleY" From="0.2" To="1" Duration="0:0:0.50" AutoReverse="True"/>
+                                                        <DoubleAnimation Storyboard.TargetName="Eq5" Storyboard.TargetProperty="ScaleY" From="0.2" To="1" Duration="0:0:0.36" AutoReverse="True"/>
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </EventTrigger>
+                                        </StackPanel.Triggers>
+                                    </StackPanel>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Controls -->
+            <WrapPanel Margin="0,0,0,14">
+                <Button Padding="18,11" Margin="0,0,10,10" Command="{Binding ToggleMuteCommand}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                            <Setter Property="Content" Value="🎙  Mic on"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsMuted}" Value="True">
+                                    <Setter Property="Content" Value="🔇  Muted"/>
+                                    <Setter Property="Background" Value="{StaticResource DangerBrush}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+
+                <Button Padding="18,11" Margin="0,0,10,10" Command="{Binding ToggleDeafenCommand}">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                            <Setter Property="Content" Value="🎧  Listening"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsDeafened}" Value="True">
+                                    <Setter Property="Content" Value="🙉  Deafened"/>
+                                    <Setter Property="Background" Value="{StaticResource DangerBrush}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+
+                <Button Content="🖥  Share screen" Padding="18,11" Margin="0,0,10,10" Command="{Binding ShareScreenCommand}"/>
+                <Button Content="⏏  Leave" Padding="18,11" Margin="0,0,10,10" Background="{StaticResource DangerBrush}" Command="{Binding LeaveCommand}"/>
+            </WrapPanel>
+
+            <!-- Audio Device Selectors -->
+            <Border Background="#FF1A1C27" BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1" CornerRadius="14" Padding="14" MaxWidth="520" HorizontalAlignment="Left">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="14"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="Input Device" FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,4"/>
+                        <ComboBox ItemsSource="{Binding InputDevices}" SelectedItem="{Binding SelectedInputDevice}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Output Device" FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,4"/>
+                        <ComboBox ItemsSource="{Binding OutputDevices}" SelectedItem="{Binding SelectedOutputDevice}"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

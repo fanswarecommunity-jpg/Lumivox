@@ -1,0 +1,237 @@
+<UserControl x:Class="Lumivox.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Lumivox.Views">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="24,18,24,24">
+            <TextBlock Text="Settings" FontSize="28" FontWeight="SemiBold"/>
+            <TextBlock Text="Everything about you, in one place." FontSize="13.5" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,14"/>
+
+            <!-- Category Tiles preserving original 10-tile layout -->
+            <ItemsControl ItemsSource="{Binding Categories}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Width="200" Margin="0,0,12,12" Padding="14" HorizontalContentAlignment="Left"
+                                Background="#FF1A1C27" BorderBrush="{StaticResource HairlineBrush}" BorderThickness="1"
+                                Command="{Binding DataContext.SelectCategoryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding Key}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding Glyph}" FontSize="22" Foreground="{StaticResource Accent2Brush}" Margin="0,0,0,8"/>
+                                <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}"/>
+                                <TextBlock Text="{Binding Desc}" FontSize="12" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                            </StackPanel>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- Interactive Panel for Selected Category -->
+            <Border Background="#FF1A1C27" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1"
+                    CornerRadius="16" Padding="20" Margin="0,8,0,14">
+                <StackPanel>
+                    <!-- Account -->
+                    <StackPanel>
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ActiveCategory}" Value="Account">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <TextBlock Text="My account" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                        <TextBlock Text="Display Name" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,4"/>
+                        <TextBox Text="{Binding DisplayName, UpdateSourceTrigger=PropertyChanged}" MaxWidth="360" HorizontalAlignment="Left" Margin="0,0,0,10"/>
+                        <TextBlock Text="Status Text" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,4"/>
+                        <TextBox Text="{Binding StatusText, UpdateSourceTrigger=PropertyChanged}" MaxWidth="360" HorizontalAlignment="Left" Margin="0,0,0,10"/>
+                        <Button Content="Sign Out" Background="{StaticResource DangerBrush}" HorizontalAlignment="Left" Command="{Binding SignOutCommand}"/>
+                    </StackPanel>
+
+                    <!-- Appearance -->
+                    <StackPanel>
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ActiveCategory}" Value="Appearance">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <TextBlock Text="Appearance" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                        <TextBlock Text="Theme Accent Hex" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,4"/>
+                        <ComboBox ItemsSource="{Binding AccentChoices}" SelectedItem="{Binding ThemeAccentHex}" Width="220" HorizontalAlignment="Left" Margin="0,0,0,12"/>
+                        <TextBlock Text="Message Density" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,4"/>
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton Content="Comfortable" Foreground="{StaticResource TextBrush}" Margin="0,0,16,0"
+                                         IsChecked="{Binding Density, Converter={x:Static local:DensityConverter.Comfortable}}"/>
+                            <RadioButton Content="Compact" Foreground="{StaticResource TextBrush}"
+                                         IsChecked="{Binding Density, Converter={x:Static local:DensityConverter.Compact}}"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Privacy & Safety -->
+                    <StackPanel>
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ActiveCategory}" Value="Privacy">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <TextBlock Text="Privacy &amp; safety" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                        <DockPanel Margin="0,0,0,12">
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding AllowDmsFromServerMembers}"/>
+                            <TextBlock Text="Allow direct messages from server members" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <DockPanel>
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding AiOptIn}"/>
+                            <TextBlock Text="Opt-in to Gemini Hydrogen AI features (@Lumi, summaries, translation)" VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </StackPanel>
+
+                    <!-- Connected apps -->
+                    <StackPanel>
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ActiveCategory}" Value="Connected">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <TextBlock Text="Connected apps" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                        <TextBlock Text="Manage server bots (Lumi, Guardian, Soundwave, Beacon Bot) from the Plugboard tab in each server."
+                                   Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+                    </StackPanel>
+
+                    <!-- Voice & video -->
+                    <StackPanel>
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ActiveCategory}" Value="Voice">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <TextBlock Text="Voice &amp; video" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                        <TextBlock Text="Input Microphone" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,4"/>
+                        <ComboBox ItemsSource="{Binding InputDevices}" SelectedItem="{Binding SelectedInputDevice}" Width="320" HorizontalAlignment="Left" Margin="0,0,0,10"/>
+                        <TextBlock Text="Output Speakers" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,4"/>
+                        <ComboBox ItemsSource="{Binding OutputDevices}" SelectedItem="{Binding SelectedOutputDevice}" Width="320" HorizontalAlignment="Left"/>
+                    </StackPanel>
+
+                    <!-- Notifications -->
+                    <StackPanel>
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ActiveCategory}" Value="Notifications">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <TextBlock Text="Notifications" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                        <DockPanel Margin="0,0,0,12">
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding DesktopNotifications}"/>
+                            <TextBlock Text="Enable desktop notifications" VerticalAlignment="Center"/>
+                        </DockPanel>
+                        <DockPanel>
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding SoundEffects}"/>
+                            <TextBlock Text="Play chime sound effects" VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </StackPanel>
+
+                    <!-- Keybinds -->
+                    <StackPanel>
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ActiveCategory}" Value="Keybinds">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <TextBlock Text="Keybinds" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                        <TextBlock Text="Toggle Mute Shortcut" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,4"/>
+                        <TextBox Text="{Binding PushToTalkKeybind, UpdateSourceTrigger=PropertyChanged}" Width="240" HorizontalAlignment="Left"/>
+                    </StackPanel>
+
+                    <!-- Language -->
+                    <StackPanel>
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ActiveCategory}" Value="Language">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <TextBlock Text="Language" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                        <ComboBox ItemsSource="{Binding LanguageChoices}" SelectedItem="{Binding LanguageCode}" Width="220" HorizontalAlignment="Left"/>
+                    </StackPanel>
+
+                    <!-- Accessibility -->
+                    <StackPanel>
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ActiveCategory}" Value="Accessibility">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <TextBlock Text="Accessibility" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                        <DockPanel>
+                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}" IsChecked="{Binding ReduceMotion}"/>
+                            <TextBlock Text="Reduce motion (disables fade, slide, and stagger animations)" VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </StackPanel>
+
+                    <!-- Advanced -->
+                    <StackPanel>
+                        <StackPanel.Style>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding ActiveCategory}" Value="Advanced">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </StackPanel.Style>
+                        <TextBlock Text="Advanced" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                        <TextBlock Text="Lumivox Server URL" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,4"/>
+                        <TextBox Text="{Binding ServerUrl, UpdateSourceTrigger=PropertyChanged}" Width="360" HorizontalAlignment="Left" Margin="0,0,0,10"/>
+                        <TextBlock Text="{Binding LogsDirectory, StringFormat='Local Serilog folder: {0}'}" FontSize="11.5" Foreground="{StaticResource MutedBrush}"/>
+                    </StackPanel>
+
+                    <Button Content="Save Changes" Style="{StaticResource Primary}" Margin="0,16,0,0" HorizontalAlignment="Left"
+                            Command="{Binding SaveCommand}"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
