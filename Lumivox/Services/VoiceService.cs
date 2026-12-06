@@ -5,6 +5,7 @@ using Lumivox.Shared.Contracts;
 using NAudio.Codecs;
 using NAudio.Wave;
 using SIPSorcery.Net;
+using SIPSorceryMedia.Abstractions;
 
 namespace Lumivox.Services;
 
@@ -177,9 +178,8 @@ public sealed class VoiceService : IVoiceService
 
         var pc = new RTCPeerConnection(config);
         var audioTrack = new MediaStreamTrack(
-            SDPMediaTypesEnum.audio,
-            false,
-            new List<SDPAudioVideoMediaFormat> { new(SDPWellKnownMediaFormatsEnum.PCMU) });
+            new List<AudioFormat> { new(SDPWellKnownMediaFormatsEnum.PCMU) },
+            MediaStreamStatusEnum.SendRecv);
         pc.addTrack(audioTrack);
 
         pc.onicecandidate += candidate =>

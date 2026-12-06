@@ -35,7 +35,7 @@ public partial class MainWindow : Window
 
         DataContext = _vm;
         _toastService.ToastRequested += msg => Dispatcher.Invoke(() => ShowToast(msg));
-        _vm.RequestAuthDialog += () => Dispatcher.Invoke(async () => await AuthenticateAndInitAsync());
+        _vm.RequestAuthDialog += () => { _ = Dispatcher.InvokeAsync(AuthenticateAndInitAsync); };
     }
 
     private async void Window_Loaded(object sender, RoutedEventArgs e)

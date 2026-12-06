@@ -432,6 +432,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private void OnRealtimePresenceChanged(Guid userId, PresenceStatus presence, string statusText)
     {
         if (ActiveServer is null) return;
-        Application.Current?.Dispatcher.Invoke(() => _ = RefreshMembersAsync(ActiveServer.Id, CancellationToken.None));
+        Application.Current?.Dispatcher.Invoke(() => { _ = RefreshMembersAsync(ActiveServer.Id, CancellationToken.None); });
     }
 }
