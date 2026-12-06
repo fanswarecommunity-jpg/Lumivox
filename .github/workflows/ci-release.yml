@@ -18,6 +18,20 @@ permissions:
   contents: write
 
 jobs:
+  validate-backend-docker:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify Render Blueprint and Dockerfile exist
+        run: |
+          test -f Dockerfile
+          test -f render.yaml
+
+      - name: Build Lumivox.Server Docker image
+        run: docker build -t lumivox-server:ci .
+
   build-test-publish:
     runs-on: windows-latest
 

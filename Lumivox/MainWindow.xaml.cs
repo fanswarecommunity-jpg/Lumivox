@@ -64,6 +64,13 @@ public partial class MainWindow : Window
                 await _vm.InitializeAfterAuthAsync();
                 return;
             }
+            catch (System.Net.Http.HttpRequestException ex) when (ex.StatusCode != System.Net.HttpStatusCode.Unauthorized)
+            {
+                // Server is temporarily unreachable (e.g. cold start or offline); keep session and show reconnect banner
+                _toastService.Show("Lumivox server is unreachable right now. Retrying…");
+                await _vm.InitializeAfterAuthAsync();
+                return;
+            }
             catch
             {
                 if (await _api.TryRefreshAsync())

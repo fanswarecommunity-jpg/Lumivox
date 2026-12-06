@@ -5,7 +5,9 @@ using Lumivox.Server.Hubs;
 using Lumivox.Server.Middleware;
 using Lumivox.Server.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Serilog;
@@ -31,6 +33,17 @@ builder.Services.AddHttpClient<IAiAssistant, GeminiService>();
 builder.Services.AddHttpClient();
 
 var jwtOpts = builder.Configuration.GetSection("Jwt").Get<JwtOptions>() ?? new JwtOptions();
+if (builder.Environment.IsProduction())
+{
+    if (string.IsNullOrWhiteSpace(jwtOpts.SecretKey) ||
+        jwtOpts.SecretKey.Length < 32 ||
+        jwtOpts.SecretKey.Contains("CHANGE_ME", StringComparison.OrdinalIgnoreCase))
+    {
+        throw new InvalidOperationException(
+            "Production startup blocked: Jwt:SecretKey must be set via environment variable (Jwt__SecretKey) to a secure random value of at least 32 characters.");
+    }
+}
+
 var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOpts.SecretKey));
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -78,13 +91,40 @@ builder.Services.AddRateLimiter(options =>
 
 builder.Services.AddSignalR();
 builder.Services.AddControllers();
+
+var allowedOrigins = (builder.Configuration["Cors:AllowedOrigins"] ?? string.Empty)
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
 builder.Services.AddCors(opt =>
 {
-    opt.AddDefaultPolicy(p => p.AllowAnyHeader().AllowAnyMethod().AllowCredentials().SetIsOriginAllowed(_ => true));
+    opt.AddDefaultPolicy(p =>
+    {
+        if (builder.Environment.IsDevelopment())
+        {
+            p.AllowAnyHeader().AllowAnyMethod().AllowCredentials().SetIsOriginAllowed(_ => true);
+        }
+        else if (allowedOrigins.Length > 0)
+        {
+            p.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod().AllowCredentials();
+        }
+        else
+        {
+            // No browser origins allowed by default in production; desktop WPF clients do not require CORS.
+            p.SetIsOriginAllowed(_ => false);
+        }
+    });
 });
+
+var forwardedOptions = new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+};
+forwardedOptions.KnownNetworks.Clear();
+forwardedOptions.KnownProxies.Clear();
 
 var app = builder.Build();
 
+app.UseForwardedHeaders(forwardedOptions);
 app.UseMiddleware<GlobalExceptionMiddleware>();
 app.UseSerilogRequestLogging();
 app.UseCors();
@@ -94,10 +134,33 @@ app.UseAuthorization();
 
 app.MapControllers();
 app.MapHub<LumivoxHub>("/hubs/lumivox");
-app.MapGet("/health", () => Results.Ok(new { status = "ok", service = "Lumivox.Server" }));
+app.MapGet("/health", async (LumivoxDbContext db, IAiAssistant ai, CancellationToken ct) =>
+{
+    var canConnect = await db.Database.CanConnectAsync(ct);
+    if (!canConnect)
+    {
+        return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+    }
+
+    return Results.Ok(new
+    {
+        status = "ok",
+        service = "Lumivox.Server",
+        db = "connected",
+        aiConfigured = ai.IsConfigured
+    });
+});
 
 using (var scope = app.Services.CreateScope())
 {
+    var csb = new SqliteConnectionStringBuilder(connString);
+    if (!string.IsNullOrWhiteSpace(csb.DataSource) && csb.DataSource != ":memory:")
+    {
+        var dbDir = Path.GetDirectoryName(Path.GetFullPath(csb.DataSource));
+        if (!string.IsNullOrEmpty(dbDir))
+            Directory.CreateDirectory(dbDir);
+    }
+
     var db = scope.ServiceProvider.GetRequiredService<LumivoxDbContext>();
     await db.Database.MigrateAsync();
     await SeedData.SeedAsync(db);

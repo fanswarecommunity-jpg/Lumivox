@@ -91,7 +91,7 @@
                         </Grid.ColumnDefinitions>
                         <Grid Width="38" Height="38" Margin="0,0,10,0">
                             <Border CornerRadius="19" Background="{StaticResource AccentGradient}">
-                                <TextBlock Text="{Binding CurrentUser.DisplayName, Converter={StaticResource InitialLetter}, FallbackValue='C'}"
+                                <TextBlock Text="{Binding CurrentUser.DisplayName, Converter={StaticResource InitialLetter}, FallbackValue='U'}"
                                            FontWeight="Bold" FontSize="16" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <Ellipse x:Name="Halo" Width="12" Height="12" Fill="{StaticResource SuccessBrush}" Opacity="0.6"
@@ -113,7 +113,7 @@
                             </Grid.Triggers>
                         </Grid>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding CurrentUser.DisplayName, FallbackValue='cryp3d'}" FontWeight="SemiBold" FontSize="13"/>
+                            <TextBlock Text="{Binding CurrentUser.DisplayName, FallbackValue='User'}" FontWeight="SemiBold" FontSize="13"/>
                             <TextBlock Text="Online" Foreground="{StaticResource SuccessBrush}" FontSize="11"/>
                         </StackPanel>
                         <StackPanel Grid.Column="2" Orientation="Horizontal">

@@ -1,7 +1,8 @@
 using System.Collections.Concurrent;
-using System.Net;
 using System.Text.Json;
 using Lumivox.Shared.Contracts;
+using Lumivox.Shared.Models;
+using Microsoft.Extensions.Logging;
 using NAudio.Codecs;
 using NAudio.Wave;
 using SIPSorcery.Net;
@@ -30,14 +31,19 @@ public interface IVoiceService : IAsyncDisposable
 }
 
 /// <summary>
-/// WebRTC audio transport built with SIPSorcery (pure managed RTCPeerConnection + G.711 PCMU)
+/// WebRTC mesh audio transport built with SIPSorcery (RTCPeerConnection + G.711 PCMU)
 /// and NAudio (WinMM device enumeration, 8kHz capture/playback, and RMS speaking detection).
 /// </summary>
 public sealed class VoiceService : IVoiceService
 {
     private readonly RealtimeService _realtime;
+    private readonly LumivoxApiClient _api;
+    private readonly ILogger<VoiceService> _logger;
     private readonly ConcurrentDictionary<Guid, RTCPeerConnection> _peers = new();
+    private readonly ConcurrentDictionary<Guid, ConcurrentQueue<RTCIceCandidateInit>> _pendingIce = new();
+    private readonly SemaphoreSlim _signalLock = new(1, 1);
 
+    private IReadOnlyList<IceServerDto> _iceServers = [new IceServerDto("stun:stun.l.google.com:19302")];
     private WaveInEvent? _waveIn;
     private WaveOutEvent? _waveOut;
     private BufferedWaveProvider? _playbackBuffer;
@@ -56,10 +62,13 @@ public sealed class VoiceService : IVoiceService
 
     public event Action<bool>? SpeakingChanged;
 
-    public VoiceService(RealtimeService realtime)
+    public VoiceService(RealtimeService realtime, LumivoxApiClient api, ILogger<VoiceService> logger)
     {
         _realtime = realtime;
+        _api = api;
+        _logger = logger;
         _realtime.ReceiveVoiceSignal += OnVoiceSignalReceived;
+        _realtime.VoiceParticipantsUpdated += OnVoiceParticipantsUpdated;
     }
 
     public IReadOnlyList<string> GetInputDevices()
@@ -70,9 +79,9 @@ public sealed class VoiceService : IVoiceService
             for (int i = 0; i < WaveIn.DeviceCount; i++)
                 list.Add(WaveIn.GetCapabilities(i).ProductName);
         }
-        catch
+        catch (Exception ex)
         {
-            // No audio device available
+            _logger.LogDebug(ex, "Failed to enumerate audio input devices");
         }
         if (list.Count == 0) list.Add("Default Microphone");
         return list;
@@ -86,9 +95,9 @@ public sealed class VoiceService : IVoiceService
             for (int i = 0; i < WaveOut.DeviceCount; i++)
                 list.Add(WaveOut.GetCapabilities(i).ProductName);
         }
-        catch
+        catch (Exception ex)
         {
-            // No audio device available
+            _logger.LogDebug(ex, "Failed to enumerate audio output devices");
         }
         if (list.Count == 0) list.Add("Default Speakers");
         return list;
@@ -104,6 +113,9 @@ public sealed class VoiceService : IVoiceService
 
     public async Task JoinAsync(Guid channelId, Guid selfUserId, CancellationToken ct = default)
     {
+        if (selfUserId == Guid.Empty)
+            throw new InvalidOperationException("Cannot join voice channel without an authenticated user ID.");
+
         await LeaveAsync();
 
         _selfUserId = selfUserId;
@@ -111,15 +123,9 @@ public sealed class VoiceService : IVoiceService
         IsMuted = false;
         IsDeafened = false;
 
+        _iceServers = await _api.GetIceServersAsync(ct);
         StartAudioDevices();
         await _realtime.JoinVoiceAsync(channelId, ct);
-
-        // Broadcast offer intent so existing room peers can establish WebRTC audio sessions
-        var pc = CreatePeerConnection(channelId, Guid.Empty);
-        var offer = pc.createOffer(null);
-        await pc.setLocalDescription(offer);
-        var payload = JsonSerializer.Serialize(new { type = "offer", sdp = offer.sdp });
-        await _realtime.SendVoiceSignalAsync(new VoiceSignalDto(channelId, selfUserId, null, "offer", payload), ct);
     }
 
     public async Task LeaveAsync()
@@ -129,11 +135,11 @@ public sealed class VoiceService : IVoiceService
 
         StopAudioDevices();
 
-        foreach (var pc in _peers.Values)
+        foreach (var kvp in _peers.ToArray())
         {
-            try { pc.Close("left"); pc.Dispose(); } catch { }
+            RemovePeer(kvp.Key);
         }
-        _peers.Clear();
+        _pendingIce.Clear();
 
         if (_isSpeaking)
         {
@@ -143,7 +149,14 @@ public sealed class VoiceService : IVoiceService
 
         if (prev.HasValue)
         {
-            await _realtime.LeaveVoiceAsync(prev.Value);
+            try
+            {
+                await _realtime.LeaveVoiceAsync(prev.Value);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogDebug(ex, "Error leaving voice channel {ChannelId}", prev.Value);
+            }
         }
     }
 
@@ -169,14 +182,80 @@ public sealed class VoiceService : IVoiceService
             await _realtime.UpdateVoiceStateAsync(ActiveChannelId.Value, IsMuted, IsDeafened, false);
     }
 
+    private async void OnVoiceParticipantsUpdated(Guid channelId, List<VoiceParticipantDto> participants)
+    {
+        if (ActiveChannelId != channelId || _selfUserId == Guid.Empty)
+            return;
+
+        try
+        {
+            var activeIds = participants.Select(p => p.UserId).ToHashSet();
+
+            // Clean up peers that left the voice channel
+            foreach (var existingPeerId in _peers.Keys.ToArray())
+            {
+                if (!activeIds.Contains(existingPeerId))
+                {
+                    RemovePeer(existingPeerId);
+                }
+            }
+
+            // Deterministic mesh initiator: larger UserId sends the WebRTC offer to smaller UserId
+            foreach (var p in participants)
+            {
+                if (p.UserId == _selfUserId || p.UserId == Guid.Empty)
+                    continue;
+
+                if (_peers.ContainsKey(p.UserId))
+                    continue;
+
+                if (_selfUserId.CompareTo(p.UserId) > 0)
+                {
+                    await InitiateOfferAsync(channelId, p.UserId);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed reconciling voice participants in channel {ChannelId}", channelId);
+        }
+    }
+
+    private async Task InitiateOfferAsync(Guid channelId, Guid remoteUserId)
+    {
+        await _signalLock.WaitAsync();
+        try
+        {
+            if (ActiveChannelId != channelId || _peers.ContainsKey(remoteUserId))
+                return;
+
+            var pc = CreatePeerConnection(channelId, remoteUserId);
+            var offer = pc.createOffer(null);
+            await pc.setLocalDescription(offer);
+            var payload = JsonSerializer.Serialize(new { type = "offer", sdp = offer.sdp });
+            await _realtime.SendVoiceSignalAsync(new VoiceSignalDto(channelId, _selfUserId, remoteUserId, "offer", payload));
+        }
+        finally
+        {
+            _signalLock.Release();
+        }
+    }
+
     private RTCPeerConnection CreatePeerConnection(Guid channelId, Guid remoteUserId)
     {
-        var config = new RTCConfiguration
-        {
-            iceServers = [new RTCIceServer { urls = "stun:stun.l.google.com:19302" }]
-        };
+        var rtcIceServers = _iceServers
+            .Select(s =>
+            {
+                var ice = new RTCIceServer { urls = s.Urls };
+                if (!string.IsNullOrWhiteSpace(s.Username)) ice.username = s.Username;
+                if (!string.IsNullOrWhiteSpace(s.Credential)) ice.credential = s.Credential;
+                return ice;
+            })
+            .ToList();
 
+        var config = new RTCConfiguration { iceServers = rtcIceServers };
         var pc = new RTCPeerConnection(config);
+
         var audioTrack = new MediaStreamTrack(
             new List<AudioFormat> { new(SDPWellKnownMediaFormatsEnum.PCMU) },
             MediaStreamStatusEnum.SendRecv);
@@ -191,7 +270,16 @@ public sealed class VoiceService : IVoiceService
                 sdpMid = candidate.sdpMid,
                 sdpMLineIndex = candidate.sdpMLineIndex
             });
-            _ = _realtime.SendVoiceSignalAsync(new VoiceSignalDto(channelId, _selfUserId, remoteUserId == Guid.Empty ? null : remoteUserId, "ice", json));
+            _ = _realtime.SendVoiceSignalAsync(new VoiceSignalDto(channelId, _selfUserId, remoteUserId, "ice", json));
+        };
+
+        pc.onconnectionstatechange += state =>
+        {
+            _logger.LogDebug("WebRTC peer {RemoteUserId} state: {State}", remoteUserId, state);
+            if (state is RTCPeerConnectionState.failed or RTCPeerConnectionState.closed)
+            {
+                RemovePeer(remoteUserId);
+            }
         };
 
         pc.OnRtpPacketReceived += (_, mediaType, rtpPacket) =>
@@ -216,9 +304,15 @@ public sealed class VoiceService : IVoiceService
 
     private async void OnVoiceSignalReceived(VoiceSignalDto signal)
     {
-        if (ActiveChannelId != signal.ChannelId || signal.FromUserId == _selfUserId)
+        if (ActiveChannelId != signal.ChannelId ||
+            signal.FromUserId == Guid.Empty ||
+            signal.FromUserId == _selfUserId)
             return;
 
+        if (signal.TargetUserId.HasValue && signal.TargetUserId.Value != _selfUserId)
+            return;
+
+        await _signalLock.WaitAsync();
         try
         {
             using var doc = JsonDocument.Parse(signal.Payload);
@@ -226,12 +320,15 @@ public sealed class VoiceService : IVoiceService
 
             if (signal.Kind == "offer" && root.TryGetProperty("sdp", out var offerSdp))
             {
+                RemovePeer(signal.FromUserId);
                 var pc = CreatePeerConnection(signal.ChannelId, signal.FromUserId);
                 pc.setRemoteDescription(new RTCSessionDescriptionInit
                 {
                     type = RTCSdpType.offer,
                     sdp = offerSdp.GetString()
                 });
+                FlushPendingIce(signal.FromUserId, pc);
+
                 var answer = pc.createAnswer(null);
                 await pc.setLocalDescription(answer);
                 var payload = JsonSerializer.Serialize(new { type = "answer", sdp = answer.sdp });
@@ -239,32 +336,64 @@ public sealed class VoiceService : IVoiceService
             }
             else if (signal.Kind == "answer" && root.TryGetProperty("sdp", out var answerSdp))
             {
-                if (_peers.TryGetValue(Guid.Empty, out var pending) || _peers.TryGetValue(signal.FromUserId, out pending))
+                if (_peers.TryGetValue(signal.FromUserId, out var pc))
                 {
-                    pending.setRemoteDescription(new RTCSessionDescriptionInit
+                    pc.setRemoteDescription(new RTCSessionDescriptionInit
                     {
                         type = RTCSdpType.answer,
                         sdp = answerSdp.GetString()
                     });
+                    FlushPendingIce(signal.FromUserId, pc);
                 }
             }
             else if (signal.Kind == "ice" && root.TryGetProperty("candidate", out var candEl))
             {
-                if (_peers.TryGetValue(signal.FromUserId, out var pc) || _peers.TryGetValue(Guid.Empty, out pc))
+                var ice = new RTCIceCandidateInit
                 {
-                    pc.addIceCandidate(new RTCIceCandidateInit
-                    {
-                        candidate = candEl.GetString(),
-                        sdpMid = root.TryGetProperty("sdpMid", out var m) ? m.GetString() : null,
-                        sdpMLineIndex = root.TryGetProperty("sdpMLineIndex", out var idx) ? (ushort)idx.GetInt32() : (ushort)0
-                    });
+                    candidate = candEl.GetString(),
+                    sdpMid = root.TryGetProperty("sdpMid", out var m) ? m.GetString() : null,
+                    sdpMLineIndex = root.TryGetProperty("sdpMLineIndex", out var idx) ? (ushort)idx.GetInt32() : (ushort)0
+                };
+
+                if (_peers.TryGetValue(signal.FromUserId, out var pc))
+                {
+                    pc.addIceCandidate(ice);
+                }
+                else
+                {
+                    var queue = _pendingIce.GetOrAdd(signal.FromUserId, _ => new ConcurrentQueue<RTCIceCandidateInit>());
+                    queue.Enqueue(ice);
                 }
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // Ignore malformed signaling packets
+            _logger.LogWarning(ex, "Failed processing voice signal {Kind} from {FromUserId}", signal.Kind, signal.FromUserId);
         }
+        finally
+        {
+            _signalLock.Release();
+        }
+    }
+
+    private void FlushPendingIce(Guid remoteUserId, RTCPeerConnection pc)
+    {
+        if (!_pendingIce.TryRemove(remoteUserId, out var queue))
+            return;
+
+        while (queue.TryDequeue(out var ice))
+        {
+            try { pc.addIceCandidate(ice); } catch { }
+        }
+    }
+
+    private void RemovePeer(Guid remoteUserId)
+    {
+        if (_peers.TryRemove(remoteUserId, out var pc))
+        {
+            try { pc.Close("peer_removed"); pc.Dispose(); } catch { }
+        }
+        _pendingIce.TryRemove(remoteUserId, out _);
     }
 
     private void StartAudioDevices()
@@ -293,9 +422,9 @@ public sealed class VoiceService : IVoiceService
                 _waveIn.StartRecording();
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // Graceful fallback when running without Windows audio hardware
+            _logger.LogWarning(ex, "Audio hardware unavailable; running voice session without local audio capture/playback");
         }
     }
 
@@ -362,15 +491,17 @@ public sealed class VoiceService : IVoiceService
             }
             _playbackBuffer = null;
         }
-        catch
+        catch (Exception ex)
         {
-            // ignore
+            _logger.LogDebug(ex, "Error stopping audio devices");
         }
     }
 
     public async ValueTask DisposeAsync()
     {
         _realtime.ReceiveVoiceSignal -= OnVoiceSignalReceived;
+        _realtime.VoiceParticipantsUpdated -= OnVoiceParticipantsUpdated;
         await LeaveAsync();
+        _signalLock.Dispose();
     }
 }

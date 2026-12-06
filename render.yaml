@@ -1,0 +1,40 @@
+services:
+  - type: web
+    name: lumivox-server
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    healthCheckPath: /health
+    disk:
+      name: lumivox-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ConnectionStrings__DefaultConnection
+        value: Data Source=/var/data/lumivox.db
+      - key: Storage__UploadsPath
+        value: /var/data/uploads
+      - key: Jwt__Issuer
+        value: Lumivox.Server
+      - key: Jwt__Audience
+        value: Lumivox.Client
+      - key: Jwt__SecretKey
+        generateValue: true
+      - key: Cors__AllowedOrigins
+        value: ""
+      - key: Gemini__ApiKey
+        sync: false
+      - key: Gemini__Model
+        value: gemini-hydrogen
+      - key: Gif__ApiKey
+        sync: false
+      - key: WebRtc__StunUrls
+        value: stun:stun.l.google.com:19302
+      - key: WebRtc__TurnUrl
+        sync: false
+      - key: WebRtc__TurnUsername
+        sync: false
+      - key: WebRtc__TurnCredential
+        sync: false

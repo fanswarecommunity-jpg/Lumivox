@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Lumivox.Shared.Enums;
 using Microsoft.EntityFrameworkCore;
 
@@ -5,7 +6,7 @@ namespace Lumivox.Server.Data;
 
 public static class SeedData
 {
-    public static readonly Guid Cryp3dId = Guid.Parse("11111111-1111-1111-1111-111111111101");
+    public static readonly Guid AlexId   = Guid.Parse("11111111-1111-1111-1111-111111111101");
     public static readonly Guid LyraId   = Guid.Parse("11111111-1111-1111-1111-111111111102");
     public static readonly Guid JunoId   = Guid.Parse("11111111-1111-1111-1111-111111111103");
     public static readonly Guid AxelId   = Guid.Parse("11111111-1111-1111-1111-111111111104");
@@ -23,20 +24,22 @@ public static class SeedData
         if (await db.Users.AnyAsync(ct))
             return;
 
-        string demoHash = BCrypt.Net.BCrypt.HashPassword("Lumivox123!");
+        // Seeded community NPCs use a random per-install password so no known/default credentials exist in production.
+        string randomSeedSecret = Convert.ToBase64String(RandomNumberGenerator.GetBytes(24));
+        string seedHash = BCrypt.Net.BCrypt.HashPassword(randomSeedSecret);
         var now = DateTimeOffset.UtcNow;
 
         var users = new List<AppUser>
         {
-            new() { Id = Cryp3dId, Username = "cryp3d", Email = "cryp3d@lumivox.local", PasswordHash = demoHash, DisplayName = "cryp3d", AccentHex = "#8B5CFF", StatusText = "Playing Rivals", Presence = PresenceStatus.Online, AiOptIn = true },
-            new() { Id = LyraId,   Username = "Lyra",   Email = "lyra@lumivox.local",   PasswordHash = demoHash, DisplayName = "Lyra",   AccentHex = "#29D3C5", StatusText = "Mixing a playlist", Presence = PresenceStatus.Online, AiOptIn = true },
-            new() { Id = JunoId,   Username = "Juno",   Email = "juno@lumivox.local",   PasswordHash = demoHash, DisplayName = "Juno",   AccentHex = "#FFB45C", StatusText = "Building a new loadout", Presence = PresenceStatus.Online, AiOptIn = true },
-            new() { Id = AxelId,   Username = "Axel",   Email = "axel@lumivox.local",   PasswordHash = demoHash, DisplayName = "Axel",   AccentHex = "#B084FF", StatusText = "In Arcade Den", Presence = PresenceStatus.Online, AiOptIn = true },
-            new() { Id = SageId,   Username = "Sage",   Email = "sage@lumivox.local",   PasswordHash = demoHash, DisplayName = "Sage",   AccentHex = "#7FA6FF", StatusText = "", Presence = PresenceStatus.Offline, AiOptIn = true },
-            new() { Id = EchoId,   Username = "Echo",   Email = "echo@lumivox.local",   PasswordHash = demoHash, DisplayName = "Echo",   AccentHex = "#FF7FB0", StatusText = "", Presence = PresenceStatus.Offline, AiOptIn = true },
-            new() { Id = KiroId,   Username = "Kiro",   Email = "kiro@lumivox.local",   PasswordHash = demoHash, DisplayName = "Kiro",   AccentHex = "#6FE0A0", StatusText = "", Presence = PresenceStatus.Offline, AiOptIn = true },
-            new() { Id = EmberId,  Username = "Ember",  Email = "ember@lumivox.local",  PasswordHash = demoHash, DisplayName = "Ember",  AccentHex = "#FF8A5C", StatusText = "", Presence = PresenceStatus.Offline, AiOptIn = true },
-            new() { Id = LumiId,   Username = "Lumi",   Email = "lumi@lumivox.local",   PasswordHash = demoHash, DisplayName = "Lumi",   AccentHex = "#29D3C5", StatusText = "Gemini Hydrogen Assistant", Presence = PresenceStatus.Online, AiOptIn = true, IsBot = true },
+            new() { Id = AlexId, Username = "alex", Email = "alex@lumivox.local", PasswordHash = seedHash, DisplayName = "Alex", AccentHex = "#8B5CFF", StatusText = "Exploring Lumivox", Presence = PresenceStatus.Online, AiOptIn = true },
+            new() { Id = LyraId,   Username = "Lyra",   Email = "lyra@lumivox.local",   PasswordHash = seedHash, DisplayName = "Lyra",   AccentHex = "#29D3C5", StatusText = "Mixing a playlist", Presence = PresenceStatus.Online, AiOptIn = true },
+            new() { Id = JunoId,   Username = "Juno",   Email = "juno@lumivox.local",   PasswordHash = seedHash, DisplayName = "Juno",   AccentHex = "#FFB45C", StatusText = "Building a new loadout", Presence = PresenceStatus.Online, AiOptIn = true },
+            new() { Id = AxelId,   Username = "Axel",   Email = "axel@lumivox.local",   PasswordHash = seedHash, DisplayName = "Axel",   AccentHex = "#B084FF", StatusText = "In Arcade Den", Presence = PresenceStatus.Online, AiOptIn = true },
+            new() { Id = SageId,   Username = "Sage",   Email = "sage@lumivox.local",   PasswordHash = seedHash, DisplayName = "Sage",   AccentHex = "#7FA6FF", StatusText = "", Presence = PresenceStatus.Offline, AiOptIn = true },
+            new() { Id = EchoId,   Username = "Echo",   Email = "echo@lumivox.local",   PasswordHash = seedHash, DisplayName = "Echo",   AccentHex = "#FF7FB0", StatusText = "", Presence = PresenceStatus.Offline, AiOptIn = true },
+            new() { Id = KiroId,   Username = "Kiro",   Email = "kiro@lumivox.local",   PasswordHash = seedHash, DisplayName = "Kiro",   AccentHex = "#6FE0A0", StatusText = "", Presence = PresenceStatus.Offline, AiOptIn = true },
+            new() { Id = EmberId,  Username = "Ember",  Email = "ember@lumivox.local",  PasswordHash = seedHash, DisplayName = "Ember",  AccentHex = "#FF8A5C", StatusText = "", Presence = PresenceStatus.Offline, AiOptIn = true },
+            new() { Id = LumiId,   Username = "Lumi",   Email = "lumi@lumivox.local",   PasswordHash = seedHash, DisplayName = "Lumi",   AccentHex = "#29D3C5", StatusText = "Gemini Hydrogen Assistant", Presence = PresenceStatus.Online, AiOptIn = true, IsBot = true },
         };
 
         db.Users.AddRange(users);
@@ -68,7 +71,7 @@ public static class SeedData
             Description = "The Collective's living room, voice lounges, and creative space.",
             IsDiscoverable = true,
             AiEnabled = true,
-            OwnerId = Cryp3dId,
+            OwnerId = AlexId,
             CreatedAt = now
         };
 
@@ -103,7 +106,7 @@ public static class SeedData
         // Memberships for Starlit Collective & Arcade Den
         var starlitMembers = new (Guid UserId, ServerRole Role)[]
         {
-            (Cryp3dId, ServerRole.Owner),
+            (AlexId, ServerRole.Owner),
             (LyraId, ServerRole.Admin),
             (JunoId, ServerRole.Moderator),
             (AxelId, ServerRole.Member),
@@ -115,7 +118,7 @@ public static class SeedData
         foreach (var (uid, role) in starlitMembers)
         {
             db.ServerMembers.Add(new ServerMemberEntity { Id = Guid.NewGuid(), ServerId = StarlitServerId, UserId = uid, Role = role, JoinedAt = now });
-            db.ServerMembers.Add(new ServerMemberEntity { Id = Guid.NewGuid(), ServerId = ArcadeServerId, UserId = uid, Role = uid == AxelId ? ServerRole.Owner : (uid == Cryp3dId ? ServerRole.Admin : ServerRole.Member), JoinedAt = now });
+            db.ServerMembers.Add(new ServerMemberEntity { Id = Guid.NewGuid(), ServerId = ArcadeServerId, UserId = uid, Role = uid == AxelId ? ServerRole.Owner : (uid == AlexId ? ServerRole.Admin : ServerRole.Member), JoinedAt = now });
         }
 
         // Seed explore servers with a default channel each
@@ -145,7 +148,7 @@ public static class SeedData
         db.Messages.AddRange(
             new MessageEntity { Id = Guid.NewGuid(), ChannelId = chPlaza.Id, AuthorId = LyraId, Content = "Hey everyone, welcome to the Collective! 👋", CreatedAt = now.AddMinutes(-32), IsPinned = true },
             new MessageEntity { Id = Guid.NewGuid(), ChannelId = chPlaza.Id, AuthorId = JunoId, Content = "Anyone up for a round later? I opened a new voice room.", CreatedAt = now.AddMinutes(-24) },
-            new MessageEntity { Id = Guid.NewGuid(), ChannelId = chPlaza.Id, AuthorId = Cryp3dId, Content = "Sounds good, I'll be around. 🔥", CreatedAt = now.AddMinutes(-12) },
+            new MessageEntity { Id = Guid.NewGuid(), ChannelId = chPlaza.Id, AuthorId = AlexId, Content = "Sounds good, I'll be around. 🔥", CreatedAt = now.AddMinutes(-12) },
 
             new MessageEntity { Id = Guid.NewGuid(), ChannelId = chBeacon.Id, AuthorId = AxelId, Content = "📣 Friday Night Showdown is on! Check Happenings for details.", CreatedAt = now.AddHours(-2) },
             new MessageEntity { Id = Guid.NewGuid(), ChannelId = chBeacon.Id, AuthorId = LyraId, Content = "New roles are live — grab yours in the Plugboard.", CreatedAt = now.AddHours(-1) },
@@ -161,17 +164,17 @@ public static class SeedData
 
         // Friendships (Circle: Lyra, Juno, Axel, Sage)
         db.Friendships.AddRange(
-            new FriendshipEntity { Id = Guid.NewGuid(), UserAId = Cryp3dId, UserBId = LyraId, CreatedAt = now },
-            new FriendshipEntity { Id = Guid.NewGuid(), UserAId = Cryp3dId, UserBId = JunoId, CreatedAt = now },
-            new FriendshipEntity { Id = Guid.NewGuid(), UserAId = Cryp3dId, UserBId = AxelId, CreatedAt = now },
-            new FriendshipEntity { Id = Guid.NewGuid(), UserAId = Cryp3dId, UserBId = SageId, CreatedAt = now }
+            new FriendshipEntity { Id = Guid.NewGuid(), UserAId = AlexId, UserBId = LyraId, CreatedAt = now },
+            new FriendshipEntity { Id = Guid.NewGuid(), UserAId = AlexId, UserBId = JunoId, CreatedAt = now },
+            new FriendshipEntity { Id = Guid.NewGuid(), UserAId = AlexId, UserBId = AxelId, CreatedAt = now },
+            new FriendshipEntity { Id = Guid.NewGuid(), UserAId = AlexId, UserBId = SageId, CreatedAt = now }
         );
 
         // Friend Requests (Knocks: Echo, Kiro, Ember)
         db.FriendRequests.AddRange(
-            new FriendRequestEntity { Id = Guid.NewGuid(), FromUserId = EchoId, ToUserId = Cryp3dId, Note = "Wants to join your next game night", Status = FriendRequestStatus.Pending, CreatedAt = now.AddMinutes(-40) },
-            new FriendRequestEntity { Id = Guid.NewGuid(), FromUserId = KiroId, ToUserId = Cryp3dId, Note = "Saw your clip in clip-vault", Status = FriendRequestStatus.Pending, CreatedAt = now.AddMinutes(-25) },
-            new FriendRequestEntity { Id = Guid.NewGuid(), FromUserId = EmberId, ToUserId = Cryp3dId, Note = "Mutual friend: Lyra", Status = FriendRequestStatus.Pending, CreatedAt = now.AddMinutes(-10) }
+            new FriendRequestEntity { Id = Guid.NewGuid(), FromUserId = EchoId, ToUserId = AlexId, Note = "Wants to join your next game night", Status = FriendRequestStatus.Pending, CreatedAt = now.AddMinutes(-40) },
+            new FriendRequestEntity { Id = Guid.NewGuid(), FromUserId = KiroId, ToUserId = AlexId, Note = "Saw your clip in clip-vault", Status = FriendRequestStatus.Pending, CreatedAt = now.AddMinutes(-25) },
+            new FriendRequestEntity { Id = Guid.NewGuid(), FromUserId = EmberId, ToUserId = AlexId, Note = "Mutual friend: Lyra", Status = FriendRequestStatus.Pending, CreatedAt = now.AddMinutes(-10) }
         );
 
         // Plugboard Apps

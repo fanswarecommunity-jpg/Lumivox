@@ -53,9 +53,10 @@ public sealed class UsersController(
     [HttpGet("me/settings")]
     public async Task<ActionResult<UserSettingsDto>> GetSettings(CancellationToken ct)
     {
+        var serverBaseUrl = $"{Request.Scheme}://{Request.Host}";
         var s = await db.UserSettings.AsNoTracking().FirstOrDefaultAsync(x => x.UserId == CurrentUserId, ct);
         if (s is null)
-            return Ok(new UserSettingsDto("#8B5CFF", ThemeDensity.Comfortable, true, true, true, true, false, null, null, "Ctrl+Shift+M", "en-US", "http://localhost:5080"));
+            return Ok(new UserSettingsDto("#8B5CFF", ThemeDensity.Comfortable, true, true, true, true, false, null, null, "Ctrl+Shift+M", "en-US", serverBaseUrl));
 
         return Ok(new UserSettingsDto(
             s.ThemeAccentHex,
@@ -69,7 +70,7 @@ public sealed class UsersController(
             s.PreferredOutputDevice,
             s.PushToTalkKeybind,
             s.LanguageCode,
-            "http://localhost:5080"));
+            serverBaseUrl));
     }
 
     [HttpPut("me/settings")]

@@ -30,9 +30,9 @@ public sealed class LumivoxApiClient
         _sessionStore = sessionStore;
 
         var settings = sessionStore.LoadLocalSettings();
-        BaseUrl = string.IsNullOrWhiteSpace(settings.ServerUrl) ? "http://localhost:5080" : settings.ServerUrl.TrimEnd('/');
+        BaseUrl = string.IsNullOrWhiteSpace(settings.ServerUrl) ? SessionStore.DefaultProductionServerUrl : settings.ServerUrl.TrimEnd('/');
         _http.BaseAddress = new Uri(BaseUrl);
-        _http.Timeout = TimeSpan.FromSeconds(30);
+        _http.Timeout = TimeSpan.FromSeconds(45);
     }
 
     public void SetBaseUrl(string url)
@@ -245,6 +245,18 @@ public sealed class LumivoxApiClient
 
     public Task<List<GifResultDto>> SearchGifsAsync(string query, CancellationToken ct = default)
         => GetAsync<List<GifResultDto>>($"/api/gifs/search?q={Uri.EscapeDataString(query)}", ct);
+
+    public async Task<IReadOnlyList<IceServerDto>> GetIceServersAsync(CancellationToken ct = default)
+    {
+        try
+        {
+            return await GetAsync<List<IceServerDto>>("/api/voice/ice-servers", ct);
+        }
+        catch
+        {
+            return [new IceServerDto("stun:stun.l.google.com:19302")];
+        }
+    }
 
     private void ApplyAuth(AuthResponse auth)
     {

@@ -1,0 +1,15 @@
+bin/
+obj/
+artifacts/
+logs/
+uploads/
+*.db
+*.db-shm
+*.db-wal
+.git/
+.github/
+.vs/
+node_modules/
+Lumivox/
+Lumivox.Tests/
+src/

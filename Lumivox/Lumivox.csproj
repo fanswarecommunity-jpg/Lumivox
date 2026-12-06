@@ -7,6 +7,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Lumivox</AssemblyName>
     <RootNamespace>Lumivox</RootNamespace>
+    <ApplicationIcon>Assets\lumivox.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <Product>Lumivox</Product>
+    <Company>Lumivox</Company>
+    <Description>Lumivox Desktop Community Client</Description>
   </PropertyGroup>
 
   <ItemGroup>
@@ -31,5 +36,9 @@
     <None Update="appsettings.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <None Update="appsettings.Development.json" Condition="'$(Configuration)' == 'Debug'">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Remove="appsettings.Development.json" Condition="'$(Configuration)' != 'Debug'" />
   </ItemGroup>
 </Project>
