@@ -1,4 +1,6 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Lumivox.Server.Data;
 
@@ -185,5 +187,35 @@ public sealed class LumivoxDbContext(DbContextOptions<LumivoxDbContext> options)
                 .HasForeignKey(l => l.ServerId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
+
+        if (Database.IsSqlite())
+        {
+            var dtoConverter = new ValueConverter<DateTimeOffset, string>(
+                v => v.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture),
+                v => DateTimeOffset.Parse(v, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind));
+
+            var nullableDtoConverter = new ValueConverter<DateTimeOffset?, string?>(
+                v => v.HasValue ? v.Value.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture) : null,
+                v => string.IsNullOrEmpty(v) ? null : DateTimeOffset.Parse(v, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind));
+
+            foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+            {
+                foreach (var property in entityType.ClrType.GetProperties())
+                {
+                    if (property.PropertyType == typeof(DateTimeOffset))
+                    {
+                        modelBuilder.Entity(entityType.Name)
+                            .Property(property.Name)
+                            .HasConversion(dtoConverter);
+                    }
+                    else if (property.PropertyType == typeof(DateTimeOffset?))
+                    {
+                        modelBuilder.Entity(entityType.Name)
+                            .Property(property.Name)
+                            .HasConversion(nullableDtoConverter);
+                    }
+                }
+            }
+        }
     }
 }

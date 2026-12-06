@@ -244,12 +244,13 @@ public sealed class ServersController(
         if (!await rbac.HasRoleAsync(serverId, CurrentUserId, ServerRole.Member, ct))
             return Forbid();
 
-        var apps = await db.AppIntegrations
+        var apps = (await db.AppIntegrations
             .AsNoTracking()
             .Where(a => a.ServerId == serverId)
             .OrderBy(a => a.Name)
+            .ToListAsync(ct))
             .Select(a => a.ToDto())
-            .ToListAsync(ct);
+            .ToList();
         return Ok(apps);
     }
 
