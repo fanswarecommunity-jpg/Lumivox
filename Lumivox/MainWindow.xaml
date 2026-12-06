@@ -1,0 +1,223 @@
+<Window x:Class="Lumivox.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Lumivox" Height="840" Width="1400" MinHeight="660" MinWidth="1080"
+        WindowStartupLocation="CenterScreen" Background="{StaticResource BgBrush}"
+        Foreground="{StaticResource TextBrush}" FontFamily="Segoe UI Variable Text, Segoe UI"
+        UseLayoutRounding="True" Loaded="Window_Loaded">
+    <Window.Resources>
+        <Style x:Key="SectionLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="FontSize" Value="10.5"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Margin" Value="20,18,8,6"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="72"/>
+            <ColumnDefinition Width="252"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ============ Server rail ============ -->
+        <Border x:Name="RailBar" Grid.Column="0" Background="{StaticResource RailBrush}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Margin="12,14,0,0">
+                    <RadioButton x:Name="RailHome" GroupName="rail" Style="{StaticResource RailButton}" Content="✦"
+                                 FontSize="22" Background="{StaticResource AccentGradient}" ToolTip="Home" Click="Rail_Click"/>
+                    <Border Height="1" Width="28" Margin="10,0,0,12" HorizontalAlignment="Left" Background="{StaticResource HairlineBrush}"/>
+                    <RadioButton x:Name="RailStarlit" GroupName="rail" Style="{StaticResource RailButton}" Content="S" IsChecked="True"
+                                 ToolTip="Starlit Collective" Click="Rail_Click">
+                        <RadioButton.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#FF29D3C5" Offset="0"/><GradientStop Color="#FF1B8E9A" Offset="1"/></LinearGradientBrush>
+                        </RadioButton.Background>
+                    </RadioButton>
+                    <RadioButton x:Name="RailArcade" GroupName="rail" Style="{StaticResource RailButton}" Content="A"
+                                 ToolTip="Arcade Den" Click="Rail_Click">
+                        <RadioButton.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#FFFFB45C" Offset="0"/><GradientStop Color="#FFE5654A" Offset="1"/></LinearGradientBrush>
+                        </RadioButton.Background>
+                    </RadioButton>
+                    <Button x:Name="RailAdd" Style="{StaticResource RailAction}" Content="＋" ToolTip="Create a server" Click="Rail_Click"/>
+                    <RadioButton x:Name="RailExplore" GroupName="rail" Style="{StaticResource RailButton}" Content="⌕" FontSize="22"
+                                 Background="{StaticResource SurfaceBrush}" ToolTip="Explore" Click="Rail_Click"/>
+                </StackPanel>
+                <RadioButton x:Name="RailSettings" DockPanel.Dock="Bottom" GroupName="rail" Style="{StaticResource RailButton}" Content="⚙" FontSize="20"
+                             VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="12,0,0,14"
+                             Background="{StaticResource SurfaceBrush}" ToolTip="Settings" Click="Rail_Click"/>
+            </DockPanel>
+        </Border>
+
+        <!-- ============ Sidebar ============ -->
+        <Border x:Name="SidePanel" Grid.Column="1" Background="{StaticResource PanelBrush}">
+            <DockPanel>
+                <Border DockPanel.Dock="Top" Height="60" Padding="20,0" BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,0,0,1">
+                    <Grid>
+                        <TextBlock x:Name="WorkspaceTitle" Text="Starlit Collective" FontSize="16" FontWeight="Bold" VerticalAlignment="Center"/>
+                        <TextBlock Text="⌄" Foreground="{StaticResource MutedBrush}" FontSize="17" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                    </Grid>
+                </Border>
+
+                <!-- User bar -->
+                <Border DockPanel.Dock="Bottom" Background="{StaticResource Panel2Brush}" Padding="14,10"
+                        BorderBrush="{StaticResource HairlineBrush}" BorderThickness="0,1,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid Width="38" Height="38" Margin="0,0,10,0">
+                            <Border CornerRadius="19" Background="{StaticResource AccentGradient}">
+                                <TextBlock Text="C" FontWeight="Bold" FontSize="16" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <Ellipse x:Name="Halo" Width="12" Height="12" Fill="{StaticResource SuccessBrush}" Opacity="0.6"
+                                     HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-2,-2" RenderTransformOrigin="0.5,0.5">
+                                <Ellipse.RenderTransform><ScaleTransform x:Name="HaloScale"/></Ellipse.RenderTransform>
+                            </Ellipse>
+                            <Ellipse Width="12" Height="12" Fill="{StaticResource SuccessBrush}" Stroke="{StaticResource Panel2Brush}" StrokeThickness="2.5"
+                                     HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-2,-2"/>
+                            <Grid.Triggers>
+                                <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                    <BeginStoryboard>
+                                        <Storyboard RepeatBehavior="Forever">
+                                            <DoubleAnimation Storyboard.TargetName="HaloScale" Storyboard.TargetProperty="ScaleX" From="1" To="2.4" Duration="0:0:1.8"/>
+                                            <DoubleAnimation Storyboard.TargetName="HaloScale" Storyboard.TargetProperty="ScaleY" From="1" To="2.4" Duration="0:0:1.8"/>
+                                            <DoubleAnimation Storyboard.TargetName="Halo" Storyboard.TargetProperty="Opacity" From="0.6" To="0" Duration="0:0:1.8"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </EventTrigger>
+                            </Grid.Triggers>
+                        </Grid>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <TextBlock Text="cryp3d" FontWeight="SemiBold" FontSize="13"/>
+                            <TextBlock Text="Online" Foreground="{StaticResource SuccessBrush}" FontSize="11"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal">
+                            <Button x:Name="MicButton" Style="{StaticResource Ghost}" Content="🎙" Padding="8,6" Click="Mic_Click" ToolTip="Mute / unmute"/>
+                            <Button Style="{StaticResource Ghost}" Content="⚙" Padding="8,6" Click="OpenSettings_Click" ToolTip="Settings"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="0,0,0,12">
+                        <TextBlock Style="{StaticResource SectionLabel}" Text="YOUR CIRCLE"/>
+                        <RadioButton x:Name="NavCircle" GroupName="nav" Style="{StaticResource NavItem}" Tag="◉" Content="Circle" Click="Nav_Click"/>
+                        <RadioButton x:Name="NavKnocks" GroupName="nav" Style="{StaticResource NavItem}" Tag="✉" Content="Knocks" Click="Nav_Click"/>
+                        <RadioButton x:Name="NavFind" GroupName="nav" Style="{StaticResource NavItem}" Tag="⌕" Content="Find a conversation" Click="Nav_Click"/>
+                        <TextBlock Style="{StaticResource SectionLabel}" Text="TEXT CHANNELS"/>
+                        <RadioButton x:Name="ChPlaza" GroupName="nav" Style="{StaticResource NavItem}" Tag="#" Content="plaza" IsChecked="True" Click="Nav_Click"/>
+                        <RadioButton x:Name="ChBeacon" GroupName="nav" Style="{StaticResource NavItem}" Tag="#" Content="beacon" Click="Nav_Click"/>
+                        <RadioButton x:Name="ChClips" GroupName="nav" Style="{StaticResource NavItem}" Tag="#" Content="clip-vault" Click="Nav_Click"/>
+                        <RadioButton x:Name="ChStatic" GroupName="nav" Style="{StaticResource NavItem}" Tag="#" Content="static" Click="Nav_Click"/>
+                        <TextBlock Style="{StaticResource SectionLabel}" Text="VOICE CHANNELS"/>
+                        <RadioButton x:Name="VcStarlit" GroupName="nav" Style="{StaticResource NavItem}" Tag="◖" Content="Starlit Lounge" Click="Nav_Click"/>
+                        <RadioButton x:Name="VcArcade" GroupName="nav" Style="{StaticResource NavItem}" Tag="◖" Content="Arcade Den" Click="Nav_Click"/>
+                        <TextBlock Style="{StaticResource SectionLabel}" Text="YOUR SPACE"/>
+                        <RadioButton x:Name="NavPlugboard" GroupName="nav" Style="{StaticResource NavItem}" Tag="▦" Content="Plugboard" Click="Nav_Click"/>
+                        <RadioButton x:Name="NavHappenings" GroupName="nav" Style="{StaticResource NavItem}" Tag="◈" Content="Happenings" Click="Nav_Click"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <!-- ============ Main content ============ -->
+        <Grid x:Name="ContentGrid" Grid.Column="2">
+            <Grid.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#FF12131B" Offset="0"/>
+                    <GradientStop Color="#FF151225" Offset="1"/>
+                </LinearGradientBrush>
+            </Grid.Background>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="60"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="26"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Header -->
+            <Grid Grid.Row="0">
+                <Grid Margin="22,0">
+                    <StackPanel x:Name="HeaderInfo" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock x:Name="HeaderIcon" Text="#" Foreground="{StaticResource Accent2Brush}" FontSize="21" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="HeaderTitle" Text="plaza" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
+                        <Border Width="1" Height="22" Background="{StaticResource HairlineBrush}" Margin="14,0"/>
+                        <TextBlock x:Name="HeaderDesc" Foreground="{StaticResource MutedBrush}" FontSize="12" VerticalAlignment="Center" MaxWidth="360" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Button Style="{StaticResource Ghost}" Content="☎" ToolTip="Start a call" Click="Call_Click"/>
+                        <Button Style="{StaticResource Ghost}" Content="🔔" ToolTip="Notifications" Click="Bell_Click"/>
+                        <Button Style="{StaticResource Ghost}" Content="📌" ToolTip="Pinned messages" Click="Pin_Click"/>
+                        <Button Style="{StaticResource Ghost}" Content="👥" ToolTip="Toggle member list" Click="ToggleMembers_Click"/>
+                        <TextBox Width="160" Height="34" Margin="10,0,0,0" FontSize="12" Padding="12,6" Tag="Search…" KeyDown="Search_KeyDown"/>
+                    </StackPanel>
+                </Grid>
+                <Border Height="1" VerticalAlignment="Bottom">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                            <GradientStop Color="#00FFFFFF" Offset="0"/>
+                            <GradientStop Color="#668B5CFF" Offset="0.5"/>
+                            <GradientStop Color="#0029D3C5" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Border.Background>
+                </Border>
+            </Grid>
+
+            <ScrollViewer Grid.Row="1" x:Name="MessagesScroll" VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="MessagesPanel" Margin="24,18,24,10"/>
+            </ScrollViewer>
+
+            <!-- Typing indicator -->
+            <StackPanel x:Name="TypingBar" Grid.Row="2" Orientation="Horizontal" Margin="30,0,0,0" VerticalAlignment="Center" Opacity="0">
+                <Ellipse Width="6" Height="6" Fill="{StaticResource Accent2Brush}" Margin="0,0,3,0"><Ellipse.RenderTransform><TranslateTransform x:Name="Dot1"/></Ellipse.RenderTransform></Ellipse>
+                <Ellipse Width="6" Height="6" Fill="{StaticResource Accent2Brush}" Margin="0,0,3,0"><Ellipse.RenderTransform><TranslateTransform x:Name="Dot2"/></Ellipse.RenderTransform></Ellipse>
+                <Ellipse Width="6" Height="6" Fill="{StaticResource Accent2Brush}" Margin="0,0,8,0"><Ellipse.RenderTransform><TranslateTransform x:Name="Dot3"/></Ellipse.RenderTransform></Ellipse>
+                <TextBlock x:Name="TypingText" Foreground="{StaticResource MutedBrush}" FontSize="11.5"/>
+                <StackPanel.Triggers>
+                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                        <BeginStoryboard>
+                            <Storyboard RepeatBehavior="Forever">
+                                <DoubleAnimation Storyboard.TargetName="Dot1" Storyboard.TargetProperty="Y" From="0" To="-5" Duration="0:0:0.3" AutoReverse="True"/>
+                                <DoubleAnimation Storyboard.TargetName="Dot2" Storyboard.TargetProperty="Y" From="0" To="-5" Duration="0:0:0.3" BeginTime="0:0:0.15" AutoReverse="True"/>
+                                <DoubleAnimation Storyboard.TargetName="Dot3" Storyboard.TargetProperty="Y" From="0" To="-5" Duration="0:0:0.3" BeginTime="0:0:0.3" AutoReverse="True"/>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </EventTrigger>
+                </StackPanel.Triggers>
+            </StackPanel>
+
+            <!-- Composer -->
+            <Border x:Name="ComposerBar" Grid.Row="3" Padding="22,4,22,20">
+                <Grid>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <Button Content="＋" FontSize="20" Padding="12,8" Click="Attach_Click" ToolTip="Attach"/>
+                    <TextBox x:Name="MessageInput" Grid.Column="1" Margin="10,0" Height="46" Tag="Message #plaza" KeyDown="MessageInput_KeyDown"/>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                        <Button Style="{StaticResource Ghost}" Content="GIF" Click="Attach_Click"/>
+                        <Button Style="{StaticResource Ghost}" Content="☺" FontSize="18" Click="Emoji_Click"/>
+                        <Button Style="{StaticResource Primary}" Content="➤" Padding="16,9" Margin="6,0,0,0" Click="Send_Click" ToolTip="Send"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Toast -->
+            <Border x:Name="ToastBar" Grid.Row="1" Grid.RowSpan="3" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,26,100"
+                    Background="#FF232638" BorderBrush="{StaticResource AccentBrush}" BorderThickness="1" CornerRadius="12" Padding="16,11"
+                    Opacity="0" IsHitTestVisible="False">
+                <Border.RenderTransform><TranslateTransform x:Name="ToastTx" Y="24"/></Border.RenderTransform>
+                <Border.Effect><DropShadowEffect BlurRadius="24" ShadowDepth="4" Opacity="0.5" Color="Black"/></Border.Effect>
+                <TextBlock x:Name="ToastText" FontSize="13" Foreground="{StaticResource TextBrush}"/>
+            </Border>
+        </Grid>
+
+        <!-- ============ Members ============ -->
+        <Border x:Name="MembersPane" Grid.Column="3" Width="260" Background="{StaticResource PanelBrush}" ClipToBounds="True">
+            <ScrollViewer Width="260" HorizontalAlignment="Left" VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="MembersPanel" Width="232" Margin="14,18,14,18" HorizontalAlignment="Left"/>
+            </ScrollViewer>
+        </Border>
+    </Grid>
+</Window>
