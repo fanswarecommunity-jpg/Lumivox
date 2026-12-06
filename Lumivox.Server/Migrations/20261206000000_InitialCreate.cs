@@ -9,20 +9,32 @@ namespace Lumivox.Server.Migrations
     {
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            bool isPg = string.Equals(
+                migrationBuilder.ActiveProvider,
+                "Npgsql.EntityFrameworkCore.PostgreSQL",
+                StringComparison.Ordinal);
+
+            string tGuid = isPg ? "uuid" : "TEXT";
+            string tText = isPg ? "text" : "TEXT";
+            string tBool = isPg ? "boolean" : "INTEGER";
+            string tInt  = isPg ? "integer" : "INTEGER";
+            string tLong = isPg ? "bigint" : "INTEGER";
+            string tDto  = isPg ? "timestamp with time zone" : "TEXT";
+
             migrationBuilder.CreateTable(
                 name: "Servers",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
-                    Name = table.Column<string>(type: "TEXT", nullable: false),
-                    ShortGlyph = table.Column<string>(type: "TEXT", nullable: false),
-                    GradientStartHex = table.Column<string>(type: "TEXT", nullable: false),
-                    GradientEndHex = table.Column<string>(type: "TEXT", nullable: false),
-                    Description = table.Column<string>(type: "TEXT", nullable: false),
-                    IsDiscoverable = table.Column<bool>(type: "INTEGER", nullable: false),
-                    AiEnabled = table.Column<bool>(type: "INTEGER", nullable: false),
-                    OwnerId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    CreatedAt = table.Column<DateTimeOffset>(type: "TEXT", nullable: false)
+                    Id = table.Column<Guid>(type: tGuid, nullable: false),
+                    Name = table.Column<string>(type: tText, nullable: false),
+                    ShortGlyph = table.Column<string>(type: tText, nullable: false),
+                    GradientStartHex = table.Column<string>(type: tText, nullable: false),
+                    GradientEndHex = table.Column<string>(type: tText, nullable: false),
+                    Description = table.Column<string>(type: tText, nullable: false),
+                    IsDiscoverable = table.Column<bool>(type: tBool, nullable: false),
+                    AiEnabled = table.Column<bool>(type: tBool, nullable: false),
+                    OwnerId = table.Column<Guid>(type: tGuid, nullable: false),
+                    CreatedAt = table.Column<DateTimeOffset>(type: tDto, nullable: false)
                 },
                 constraints: table =>
                 {
@@ -33,17 +45,17 @@ namespace Lumivox.Server.Migrations
                 name: "Users",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
-                    Username = table.Column<string>(type: "TEXT", nullable: false),
-                    Email = table.Column<string>(type: "TEXT", nullable: false),
-                    PasswordHash = table.Column<string>(type: "TEXT", nullable: false),
-                    DisplayName = table.Column<string>(type: "TEXT", nullable: false),
-                    AccentHex = table.Column<string>(type: "TEXT", nullable: false),
-                    StatusText = table.Column<string>(type: "TEXT", nullable: false),
-                    Presence = table.Column<int>(type: "INTEGER", nullable: false),
-                    AiOptIn = table.Column<bool>(type: "INTEGER", nullable: false),
-                    IsBot = table.Column<bool>(type: "INTEGER", nullable: false),
-                    CreatedAt = table.Column<DateTimeOffset>(type: "TEXT", nullable: false)
+                    Id = table.Column<Guid>(type: tGuid, nullable: false),
+                    Username = table.Column<string>(type: tText, nullable: false),
+                    Email = table.Column<string>(type: tText, nullable: false),
+                    PasswordHash = table.Column<string>(type: tText, nullable: false),
+                    DisplayName = table.Column<string>(type: tText, nullable: false),
+                    AccentHex = table.Column<string>(type: tText, nullable: false),
+                    StatusText = table.Column<string>(type: tText, nullable: false),
+                    Presence = table.Column<int>(type: tInt, nullable: false),
+                    AiOptIn = table.Column<bool>(type: tBool, nullable: false),
+                    IsBot = table.Column<bool>(type: tBool, nullable: false),
+                    CreatedAt = table.Column<DateTimeOffset>(type: tDto, nullable: false)
                 },
                 constraints: table =>
                 {
@@ -54,15 +66,15 @@ namespace Lumivox.Server.Migrations
                 name: "AppIntegrations",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
-                    ServerId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    Key = table.Column<string>(type: "TEXT", nullable: false),
-                    Name = table.Column<string>(type: "TEXT", nullable: false),
-                    Description = table.Column<string>(type: "TEXT", nullable: false),
-                    Glyph = table.Column<string>(type: "TEXT", nullable: false),
-                    GradientStartHex = table.Column<string>(type: "TEXT", nullable: false),
-                    GradientEndHex = table.Column<string>(type: "TEXT", nullable: false),
-                    IsEnabled = table.Column<bool>(type: "INTEGER", nullable: false)
+                    Id = table.Column<Guid>(type: tGuid, nullable: false),
+                    ServerId = table.Column<Guid>(type: tGuid, nullable: false),
+                    Key = table.Column<string>(type: tText, nullable: false),
+                    Name = table.Column<string>(type: tText, nullable: false),
+                    Description = table.Column<string>(type: tText, nullable: false),
+                    Glyph = table.Column<string>(type: tText, nullable: false),
+                    GradientStartHex = table.Column<string>(type: tText, nullable: false),
+                    GradientEndHex = table.Column<string>(type: tText, nullable: false),
+                    IsEnabled = table.Column<bool>(type: tBool, nullable: false)
                 },
                 constraints: table =>
                 {
@@ -79,14 +91,14 @@ namespace Lumivox.Server.Migrations
                 name: "AuditLogs",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
-                    ServerId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    ActorUserId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    ActorName = table.Column<string>(type: "TEXT", nullable: false),
-                    Action = table.Column<string>(type: "TEXT", nullable: false),
-                    Target = table.Column<string>(type: "TEXT", nullable: false),
-                    Details = table.Column<string>(type: "TEXT", nullable: false),
-                    CreatedAt = table.Column<DateTimeOffset>(type: "TEXT", nullable: false)
+                    Id = table.Column<Guid>(type: tGuid, nullable: false),
+                    ServerId = table.Column<Guid>(type: tGuid, nullable: false),
+                    ActorUserId = table.Column<Guid>(type: tGuid, nullable: false),
+                    ActorName = table.Column<string>(type: tText, nullable: false),
+                    Action = table.Column<string>(type: tText, nullable: false),
+                    Target = table.Column<string>(type: tText, nullable: false),
+                    Details = table.Column<string>(type: tText, nullable: false),
+                    CreatedAt = table.Column<DateTimeOffset>(type: tDto, nullable: false)
                 },
                 constraints: table =>
                 {
@@ -103,12 +115,12 @@ namespace Lumivox.Server.Migrations
                 name: "Channels",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
-                    ServerId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    Name = table.Column<string>(type: "TEXT", nullable: false),
-                    Description = table.Column<string>(type: "TEXT", nullable: false),
-                    Kind = table.Column<int>(type: "INTEGER", nullable: false),
-                    SortOrder = table.Column<int>(type: "INTEGER", nullable: false)
+                    Id = table.Column<Guid>(type: tGuid, nullable: false),
+                    ServerId = table.Column<Guid>(type: tGuid, nullable: false),
+                    Name = table.Column<string>(type: tText, nullable: false),
+                    Description = table.Column<string>(type: tText, nullable: false),
+                    Kind = table.Column<int>(type: tInt, nullable: false),
+                    SortOrder = table.Column<int>(type: tInt, nullable: false)
                 },
                 constraints: table =>
                 {
@@ -125,11 +137,11 @@ namespace Lumivox.Server.Migrations
                 name: "EventItems",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
-                    ServerId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    Title = table.Column<string>(type: "TEXT", nullable: false),
-                    Description = table.Column<string>(type: "TEXT", nullable: false),
-                    StartsAt = table.Column<DateTimeOffset>(type: "TEXT", nullable: false)
+                    Id = table.Column<Guid>(type: tGuid, nullable: false),
+                    ServerId = table.Column<Guid>(type: tGuid, nullable: false),
+                    Title = table.Column<string>(type: tText, nullable: false),
+                    Description = table.Column<string>(type: tText, nullable: false),
+                    StartsAt = table.Column<DateTimeOffset>(type: tDto, nullable: false)
                 },
                 constraints: table =>
                 {
@@ -146,12 +158,12 @@ namespace Lumivox.Server.Migrations
                 name: "Invites",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
-                    ServerId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    Code = table.Column<string>(type: "TEXT", nullable: false),
-                    CreatedById = table.Column<Guid>(type: "TEXT", nullable: false),
-                    ExpiresAt = table.Column<DateTimeOffset>(type: "TEXT", nullable: false),
-                    Uses = table.Column<int>(type: "INTEGER", nullable: false)
+                    Id = table.Column<Guid>(type: tGuid, nullable: false),
+                    ServerId = table.Column<Guid>(type: tGuid, nullable: false),
+                    Code = table.Column<string>(type: tText, nullable: false),
+                    CreatedById = table.Column<Guid>(type: tGuid, nullable: false),
+                    ExpiresAt = table.Column<DateTimeOffset>(type: tDto, nullable: false),
+                    Uses = table.Column<int>(type: tInt, nullable: false)
                 },
                 constraints: table =>
                 {
@@ -168,12 +180,12 @@ namespace Lumivox.Server.Migrations
                 name: "FriendRequests",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
-                    FromUserId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    ToUserId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    Note = table.Column<string>(type: "TEXT", nullable: false),
-                    Status = table.Column<int>(type: "INTEGER", nullable: false),
-                    CreatedAt = table.Column<DateTimeOffset>(type: "TEXT", nullable: false)
+                    Id = table.Column<Guid>(type: tGuid, nullable: false),
+                    FromUserId = table.Column<Guid>(type: tGuid, nullable: false),
+                    ToUserId = table.Column<Guid>(type: tGuid, nullable: false),
+                    Note = table.Column<string>(type: tText, nullable: false),
+                    Status = table.Column<int>(type: tInt, nullable: false),
+                    CreatedAt = table.Column<DateTimeOffset>(type: tDto, nullable: false)
                 },
                 constraints: table =>
                 {
@@ -196,10 +208,10 @@ namespace Lumivox.Server.Migrations
                 name: "Friendships",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
-                    UserAId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    UserBId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    CreatedAt = table.Column<DateTimeOffset>(type: "TEXT", nullable: false)
+                    Id = table.Column<Guid>(type: tGuid, nullable: false),
+                    UserAId = table.Column<Guid>(type: tGuid, nullable: false),
+                    UserBId = table.Column<Guid>(type: tGuid, nullable: false),
+                    CreatedAt = table.Column<DateTimeOffset>(type: tDto, nullable: false)
                 },
                 constraints: table =>
                 {
@@ -222,12 +234,12 @@ namespace Lumivox.Server.Migrations
                 name: "RefreshTokens",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
-                    UserId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    TokenHash = table.Column<string>(type: "TEXT", nullable: false),
-                    ExpiresAt = table.Column<DateTimeOffset>(type: "TEXT", nullable: false),
-                    RevokedAt = table.Column<DateTimeOffset>(type: "TEXT", nullable: true),
-                    CreatedAt = table.Column<DateTimeOffset>(type: "TEXT", nullable: false)
+                    Id = table.Column<Guid>(type: tGuid, nullable: false),
+                    UserId = table.Column<Guid>(type: tGuid, nullable: false),
+                    TokenHash = table.Column<string>(type: tText, nullable: false),
+                    ExpiresAt = table.Column<DateTimeOffset>(type: tDto, nullable: false),
+                    RevokedAt = table.Column<DateTimeOffset>(type: tDto, nullable: true),
+                    CreatedAt = table.Column<DateTimeOffset>(type: tDto, nullable: false)
                 },
                 constraints: table =>
                 {
@@ -244,11 +256,11 @@ namespace Lumivox.Server.Migrations
                 name: "ServerMembers",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
-                    ServerId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    UserId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    Role = table.Column<int>(type: "INTEGER", nullable: false),
-                    JoinedAt = table.Column<DateTimeOffset>(type: "TEXT", nullable: false)
+                    Id = table.Column<Guid>(type: tGuid, nullable: false),
+                    ServerId = table.Column<Guid>(type: tGuid, nullable: false),
+                    UserId = table.Column<Guid>(type: tGuid, nullable: false),
+                    Role = table.Column<int>(type: tInt, nullable: false),
+                    JoinedAt = table.Column<DateTimeOffset>(type: tDto, nullable: false)
                 },
                 constraints: table =>
                 {
@@ -271,18 +283,18 @@ namespace Lumivox.Server.Migrations
                 name: "UserSettings",
                 columns: table => new
                 {
-                    UserId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    ThemeAccentHex = table.Column<string>(type: "TEXT", nullable: false),
-                    Density = table.Column<int>(type: "INTEGER", nullable: false),
-                    AllowDmsFromServerMembers = table.Column<bool>(type: "INTEGER", nullable: false),
-                    AiOptIn = table.Column<bool>(type: "INTEGER", nullable: false),
-                    DesktopNotifications = table.Column<bool>(type: "INTEGER", nullable: false),
-                    SoundEffects = table.Column<bool>(type: "INTEGER", nullable: false),
-                    ReduceMotion = table.Column<bool>(type: "INTEGER", nullable: false),
-                    PreferredInputDevice = table.Column<string>(type: "TEXT", nullable: true),
-                    PreferredOutputDevice = table.Column<string>(type: "TEXT", nullable: true),
-                    PushToTalkKeybind = table.Column<string>(type: "TEXT", nullable: false),
-                    LanguageCode = table.Column<string>(type: "TEXT", nullable: false)
+                    UserId = table.Column<Guid>(type: tGuid, nullable: false),
+                    ThemeAccentHex = table.Column<string>(type: tText, nullable: false),
+                    Density = table.Column<int>(type: tInt, nullable: false),
+                    AllowDmsFromServerMembers = table.Column<bool>(type: tBool, nullable: false),
+                    AiOptIn = table.Column<bool>(type: tBool, nullable: false),
+                    DesktopNotifications = table.Column<bool>(type: tBool, nullable: false),
+                    SoundEffects = table.Column<bool>(type: tBool, nullable: false),
+                    ReduceMotion = table.Column<bool>(type: tBool, nullable: false),
+                    PreferredInputDevice = table.Column<string>(type: tText, nullable: true),
+                    PreferredOutputDevice = table.Column<string>(type: tText, nullable: true),
+                    PushToTalkKeybind = table.Column<string>(type: tText, nullable: false),
+                    LanguageCode = table.Column<string>(type: tText, nullable: false)
                 },
                 constraints: table =>
                 {
@@ -299,16 +311,16 @@ namespace Lumivox.Server.Migrations
                 name: "Messages",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
-                    ChannelId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    AuthorId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    Content = table.Column<string>(type: "TEXT", nullable: false),
-                    CreatedAt = table.Column<DateTimeOffset>(type: "TEXT", nullable: false),
-                    EditedAt = table.Column<DateTimeOffset>(type: "TEXT", nullable: true),
-                    IsPinned = table.Column<bool>(type: "INTEGER", nullable: false),
-                    IsAiGenerated = table.Column<bool>(type: "INTEGER", nullable: false),
-                    IsFlagged = table.Column<bool>(type: "INTEGER", nullable: false),
-                    FlagReason = table.Column<string>(type: "TEXT", nullable: true)
+                    Id = table.Column<Guid>(type: tGuid, nullable: false),
+                    ChannelId = table.Column<Guid>(type: tGuid, nullable: false),
+                    AuthorId = table.Column<Guid>(type: tGuid, nullable: false),
+                    Content = table.Column<string>(type: tText, nullable: false),
+                    CreatedAt = table.Column<DateTimeOffset>(type: tDto, nullable: false),
+                    EditedAt = table.Column<DateTimeOffset>(type: tDto, nullable: true),
+                    IsPinned = table.Column<bool>(type: tBool, nullable: false),
+                    IsAiGenerated = table.Column<bool>(type: tBool, nullable: false),
+                    IsFlagged = table.Column<bool>(type: tBool, nullable: false),
+                    FlagReason = table.Column<string>(type: tText, nullable: true)
                 },
                 constraints: table =>
                 {
@@ -331,9 +343,9 @@ namespace Lumivox.Server.Migrations
                 name: "EventInterests",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
-                    EventItemId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    UserId = table.Column<Guid>(type: "TEXT", nullable: false)
+                    Id = table.Column<Guid>(type: tGuid, nullable: false),
+                    EventItemId = table.Column<Guid>(type: tGuid, nullable: false),
+                    UserId = table.Column<Guid>(type: tGuid, nullable: false)
                 },
                 constraints: table =>
                 {
@@ -350,14 +362,14 @@ namespace Lumivox.Server.Migrations
                 name: "Attachments",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
-                    MessageId = table.Column<Guid>(type: "TEXT", nullable: true),
-                    UploaderId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    FileName = table.Column<string>(type: "TEXT", nullable: false),
-                    ContentType = table.Column<string>(type: "TEXT", nullable: false),
-                    SizeBytes = table.Column<long>(type: "INTEGER", nullable: false),
-                    StoragePath = table.Column<string>(type: "TEXT", nullable: false),
-                    CreatedAt = table.Column<DateTimeOffset>(type: "TEXT", nullable: false)
+                    Id = table.Column<Guid>(type: tGuid, nullable: false),
+                    MessageId = table.Column<Guid>(type: tGuid, nullable: true),
+                    UploaderId = table.Column<Guid>(type: tGuid, nullable: false),
+                    FileName = table.Column<string>(type: tText, nullable: false),
+                    ContentType = table.Column<string>(type: tText, nullable: false),
+                    SizeBytes = table.Column<long>(type: tLong, nullable: false),
+                    StoragePath = table.Column<string>(type: tText, nullable: false),
+                    CreatedAt = table.Column<DateTimeOffset>(type: tDto, nullable: false)
                 },
                 constraints: table =>
                 {
@@ -374,10 +386,10 @@ namespace Lumivox.Server.Migrations
                 name: "MessageReactions",
                 columns: table => new
                 {
-                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
-                    MessageId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    UserId = table.Column<Guid>(type: "TEXT", nullable: false),
-                    Emoji = table.Column<string>(type: "TEXT", nullable: false)
+                    Id = table.Column<Guid>(type: tGuid, nullable: false),
+                    MessageId = table.Column<Guid>(type: tGuid, nullable: false),
+                    UserId = table.Column<Guid>(type: tGuid, nullable: false),
+                    Emoji = table.Column<string>(type: tText, nullable: false)
                 },
                 constraints: table =>
                 {

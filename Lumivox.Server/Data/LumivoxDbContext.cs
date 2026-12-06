@@ -217,5 +217,34 @@ public sealed class LumivoxDbContext(DbContextOptions<LumivoxDbContext> options)
                 }
             }
         }
+        else if (Database.IsNpgsql())
+        {
+            var utcConverter = new ValueConverter<DateTimeOffset, DateTimeOffset>(
+                v => v.ToUniversalTime(),
+                v => v);
+
+            var nullableUtcConverter = new ValueConverter<DateTimeOffset?, DateTimeOffset?>(
+                v => v.HasValue ? v.Value.ToUniversalTime() : null,
+                v => v);
+
+            foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+            {
+                foreach (var property in entityType.ClrType.GetProperties())
+                {
+                    if (property.PropertyType == typeof(DateTimeOffset))
+                    {
+                        modelBuilder.Entity(entityType.Name)
+                            .Property(property.Name)
+                            .HasConversion(utcConverter);
+                    }
+                    else if (property.PropertyType == typeof(DateTimeOffset?))
+                    {
+                        modelBuilder.Entity(entityType.Name)
+                            .Property(property.Name)
+                            .HasConversion(nullableUtcConverter);
+                    }
+                }
+            }
+        }
     }
 }

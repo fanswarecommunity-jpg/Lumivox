@@ -7,6 +7,7 @@ using Lumivox.Services;
 using Lumivox.Shared.Enums;
 using Lumivox.Shared.Models;
 using Lumivox.ViewModels;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Xunit;
@@ -110,6 +111,40 @@ public sealed class SessionAndServiceTests
             if (Directory.Exists(tempDir))
                 Directory.Delete(tempDir, true);
         }
+    }
+
+    [Fact]
+    public void DatabaseConfiguration_ResolvesPostgresUri_AndGeneratesPostgresSchema()
+    {
+        var uri = "postgresql://neon_user:super_secret_pw@ep-example.us-east-2.aws.neon.tech/lumivox?sslmode=require";
+        var (provider, normalized) = DatabaseConfiguration.Resolve(uri);
+
+        Assert.Equal(DatabaseProviderKind.PostgreSql, provider);
+        Assert.Contains("Host=ep-example.us-east-2.aws.neon.tech", normalized);
+        Assert.Contains("Database=lumivox", normalized);
+        Assert.Contains("Username=neon_user", normalized);
+
+        var sanitized = DatabaseConfiguration.SanitizeForLogging(uri);
+        Assert.DoesNotContain("super_secret_pw", sanitized);
+        Assert.Contains("ep-example.us-east-2.aws.neon.tech", sanitized);
+
+        var optionsBuilder = new DbContextOptionsBuilder<LumivoxDbContext>();
+        DatabaseConfiguration.ConfigureDbContext(optionsBuilder, uri);
+        using var db = new LumivoxDbContext(optionsBuilder.Options);
+        Assert.Equal("Npgsql.EntityFrameworkCore.PostgreSQL", db.Database.ProviderName);
+
+        var script = db.Database.GenerateCreateScript();
+        Assert.Contains("timestamp with time zone", script);
+        Assert.Contains("uuid", script);
+        Assert.Contains("boolean", script);
+    }
+
+    [Fact]
+    public void DatabaseConfiguration_DefaultsToSqlite_ForLocalDevelopment()
+    {
+        var (provider, normalized) = DatabaseConfiguration.Resolve("Data Source=local.db");
+        Assert.Equal(DatabaseProviderKind.Sqlite, provider);
+        Assert.Equal("Data Source=local.db", normalized);
     }
 
     private sealed class StubHandler(HttpStatusCode status) : HttpMessageHandler
